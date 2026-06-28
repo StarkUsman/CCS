@@ -1,0 +1,115 @@
+// Commission Shop — data model
+// SQLite has no native enums; LedgerEntry.type uses "CREDIT" | "DEBIT" strings.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model CropType {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  price     Float      @default(0) // default per-mond price (pre-fills a purchase)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  purchases Purchase[]
+}
+
+model Customer {
+  id           Int           @id @default(autoincrement())
+  name         String
+  phone        String?
+  address      String?
+  balance      Float         @default(0) // + = we owe customer, - = customer owes us
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  purchases    Purchase[]
+  payments     Payment[]
+  ledgerEntries LedgerEntry[]
+
+  @@index([name])
+}
+
+model Purchase {
+  id            Int      @id @default(autoincrement())
+  customerId    Int
+  cropTypeId    Int
+  date          DateTime @default(now())
+  vehicleNumber String?
+  scaleType     String   @default("PLATFORM") // "PLATFORM" | "FLOOR"
+  weightPerBag  Float?
+  numberOfBags  Int?
+  extraBagWeight Float?
+  kaatKg        Float    @default(0)
+  rawWeightKg   Float    @default(0)
+  weightKg      Float // saafi / net payable weight (KG)
+  weightMonds   Float // saafi weight in monds
+  pricePerMond  Float
+  transportCost Float    @default(0)
+  netBill       Float // final amount = (monds * price) - transport
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  cropType    CropType     @relation(fields: [cropTypeId], references: [id])
+  ledgerEntry LedgerEntry?
+
+  @@index([customerId])
+  @@index([cropTypeId])
+  @@index([date])
+}
+
+model Payment {
+  id            Int      @id @default(autoincrement())
+  customerId    Int
+  date          DateTime @default(now())
+  amount        Float
+  recipientName String?
+  description   String?
+  photoPath     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  ledgerEntry LedgerEntry?
+
+  @@index([customerId])
+  @@index([date])
+}
+
+model LedgerEntry {
+  id          Int      @id @default(autoincrement())
+  customerId  Int
+  date        DateTime @default(now())
+  type        String // "CREDIT" | "DEBIT"
+  amount      Float
+  description String?
+  purchaseId  Int?     @unique
+  paymentId   Int?     @unique
+  createdAt   DateTime @default(now())
+
+  customer Customer  @relation(fields: [customerId], references: [id])
+  purchase Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  payment  Payment?  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([date])
+}
+
+// Singleton configuration row (id is always 1)
+model Settings {
+  id              Int      @id @default(1)
+  maundKg         Float    @default(40)
+  kaatKgPerBag    Float    @default(1)
+  currency        String   @default("PKR")
+  shopName        String   @default("Commission Shop")
+  shopAddress     String?
+  shopPhone       String?
+  pinHash         String
+  defaultLanguage String   @default("en")
+  updatedAt       DateTime @updatedAt
+}

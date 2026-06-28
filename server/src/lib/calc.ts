@@ -1,0 +1,97 @@
+// Single source of truth for purchase math. Mirrored on the client for live
+// preview, but the server always recomputes on save.
+//
+// Invariant for both scale types: Raw = Saafi + Kaat, and payment is on Saafi.
+//   Platform: measures Saafi from bags  -> Raw is derived (Saafi + Kaat)
+//   Floor:    measures Raw (entered)     -> Saafi is derived (Raw - Kaat)
+
+export function round(value: number, decimals: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const f = Math.pow(10, decimals);
+  return Math.round((value + Number.EPSILON) * f) / f;
+}
+
+export type ScaleType = 'PLATFORM' | 'FLOOR';
+
+export interface PurchaseInput {
+  scaleType: ScaleType;
+  weightPerBag: number;
+  // Platform inputs
+  numberOfBags?: number;
+  extraBagWeight?: number;
+  // Floor input
+  rawWeightKg?: number;
+  // Money
+  pricePerMond: number;
+  transportCost: number;
+}
+
+export interface PurchaseSettings {
+  maundKg: number;
+  kaatKgPerBag: number;
+}
+
+export interface PurchaseComputed {
+  numberOfBags: number;
+  extraBagWeight: number;
+  kaatKg: number;
+  saafiKg: number; // net payable weight (stored as weightKg)
+  rawWeightKg: number;
+  weightMonds: number; // saafi monds
+  amount: number; // monds * pricePerMond
+  netBill: number; // amount - transportCost (final)
+}
+
+// Number of bags counted for kaat (the partial bag counts as a full bag when
+// its fraction of a bag is >= 0.5).
+function bagCount(fullBags: number, fraction: number): number {
+  return fullBags + (fraction >= 0.5 ? 1 : 0);
+}
+
+export function computePurchase(
+  input: PurchaseInput,
+  settings: PurchaseSettings,
+): PurchaseComputed {
+  const wpb = input.weightPerBag || 0;
+  const { maundKg, kaatKgPerBag } = settings;
+
+  let numberOfBags = 0;
+  let extraBagWeight = 0;
+  let saafiKg = 0;
+  let rawWeightKg = 0;
+  let kaatKg = 0;
+
+  if (input.scaleType === 'FLOOR') {
+    // Raw is measured; derive bags/kaat, then Saafi = Raw - Kaat.
+    rawWeightKg = input.rawWeightKg || 0;
+    const ratio = wpb > 0 ? rawWeightKg / wpb : 0;
+    numberOfBags = Math.floor(ratio);
+    const fraction = ratio - numberOfBags;
+    extraBagWeight = round(fraction * wpb, 2);
+    kaatKg = round(bagCount(numberOfBags, fraction) * kaatKgPerBag, 2);
+    saafiKg = round(rawWeightKg - kaatKg, 2);
+  } else {
+    // PLATFORM: Saafi is measured from bags; Raw = Saafi + Kaat.
+    numberOfBags = input.numberOfBags || 0;
+    extraBagWeight = input.extraBagWeight || 0;
+    const fraction = wpb > 0 ? extraBagWeight / wpb : 0;
+    saafiKg = round(numberOfBags * wpb + extraBagWeight, 2);
+    kaatKg = round(bagCount(numberOfBags, fraction) * kaatKgPerBag, 2);
+    rawWeightKg = round(saafiKg + kaatKg, 2);
+  }
+
+  const weightMonds = maundKg ? round(saafiKg / maundKg, 4) : 0;
+  const amount = round(weightMonds * input.pricePerMond, 2);
+  const netBill = round(amount - input.transportCost, 2);
+
+  return {
+    numberOfBags,
+    extraBagWeight,
+    kaatKg,
+    saafiKg,
+    rawWeightKg,
+    weightMonds,
+    amount,
+    netBill,
+  };
+}

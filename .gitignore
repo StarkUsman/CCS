@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+*.log
+
+# Env
+.env
+.env.local
+
+# Database (SQLite)
+server/prisma/*.db
+server/prisma/*.db-journal
+server/prisma/dev.db*
+
+# Uploaded payment photos
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
