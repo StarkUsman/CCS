@@ -123,7 +123,7 @@ export function Purchases() {
                   <th className="px-3 py-2 text-start">{t('purchases.date')}</th>
                   <th className="px-3 py-2 text-start">{t('purchases.customer')}</th>
                   <th className="px-3 py-2 text-start">{t('purchases.crop')}</th>
-                  <th className="px-3 py-2 text-end">{t('purchases.weightKg')}</th>
+                  <th className="px-3 py-2 text-end">{t('purchases.netWeight')}</th>
                   <th className="px-3 py-2 text-end">{t('purchases.monds')}</th>
                   <th className="px-3 py-2 text-end">{t('purchases.pricePerMond')}</th>
                   <th className="px-3 py-2 text-end">{t('purchases.netBill')}</th>

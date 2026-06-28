@@ -46,15 +46,31 @@ export function ReceiptPrint() {
         <Row label={t('purchases.customer')} value={p.customer.name} />
         {p.customer.phone && <Row label={t('customers.phone')} value={p.customer.phone} />}
         <Row label={t('purchases.crop')} value={p.cropType.name} />
-        <Row label={t('purchases.weightKg')} value={num(p.weightKg)} />
+        {p.vehicleNumber && <Row label={t('purchases.vehicleNumber')} value={p.vehicleNumber} />}
+        <Row
+          label={t('purchases.scaleType')}
+          value={p.scaleType === 'FLOOR' ? t('purchases.floorScale') : t('purchases.platformScale')}
+        />
+        {p.weightPerBag != null && (
+          <Row label={t('purchases.weightPerBag')} value={`${num(p.weightPerBag)} kg`} />
+        )}
+        {p.numberOfBags != null && (
+          <Row label={t('purchases.numberOfBags')} value={num(p.numberOfBags, 0)} />
+        )}
+        {p.extraBagWeight != null && (
+          <Row label={t('purchases.extraBagWeight')} value={`${num(p.extraBagWeight)} kg`} />
+        )}
+        <Row label={t('purchases.kaat')} value={`${num(p.kaatKg)} kg`} />
+        <Row label={t('purchases.rawWeight')} value={`${num(p.rawWeightKg)} kg`} />
+        <Row label={t('purchases.netWeight')} value={`${num(p.weightKg)} kg`} />
         <Row label={`${t('purchases.monds')} (÷ ${maundKg})`} value={num(p.weightMonds, 4)} />
         <Row label={t('purchases.pricePerMond')} value={money(p.pricePerMond)} />
-        <Row label={t('purchases.miscCharges')} value={money(p.miscChargesPerMond)} />
+        <Row label={t('purchases.amount')} value={money(p.netBill + p.transportCost)} />
         <Row label={t('purchases.transport')} value={money(p.transportCost)} />
       </div>
 
       <div className="mt-3 border-t-2 border-gray-800 pt-2">
-        <Row label={t('purchases.netBill')} value={money(p.netBill)} bold />
+        <Row label={t('purchases.finalAmount')} value={money(p.netBill)} bold />
       </div>
 
       <p className="mt-8 text-center text-xs text-gray-400">{t('app.title')}</p>
