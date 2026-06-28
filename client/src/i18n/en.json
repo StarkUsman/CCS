@@ -6,6 +6,7 @@
     "customers": "Customers",
     "accounts": "Accounts",
     "purchases": "Purchases",
+    "inventory": "Inventory",
     "settings": "Settings",
     "logout": "Log out"
   },
@@ -139,6 +140,21 @@
     "ledgerFor": "Account Ledger — {{name}}",
     "paymentTo": "Payment to {{name}}",
     "overdrawWarning": "This exceeds the account balance ({{balance}}). The account will go negative."
+  },
+  "inventory": {
+    "title": "Inventory",
+    "netStock": "Net Stock (Saafi)",
+    "rawStock": "Raw Stock",
+    "monds": "Monds",
+    "purchases": "Purchases",
+    "history": "History",
+    "historyFor": "Stock History — {{name}}",
+    "party": "Party",
+    "currentStock": "Current Stock",
+    "runningNet": "Running Net",
+    "runningRaw": "Running Raw",
+    "purchase": "Purchase",
+    "empty": "No stock movements yet. Purchases for this crop will appear here."
   },
   "ledger": {
     "title": "Ledger",

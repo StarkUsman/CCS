@@ -101,6 +101,35 @@ export interface Settings {
   defaultLanguage: 'en' | 'ur';
 }
 
+export interface InventoryItem {
+  crop: CropType;
+  netKg: number;
+  rawKg: number;
+  monds: number;
+  purchaseCount: number;
+}
+
+export interface InventoryHistoryEntry {
+  id: number;
+  date: string;
+  type: 'PURCHASE' | 'SALE';
+  purchaseId: number | null;
+  party: string;
+  netKg: number;
+  rawKg: number;
+  monds: number;
+  runningNetKg: number;
+  runningRawKg: number;
+}
+
+export interface InventoryHistoryResponse {
+  crop: CropType;
+  netKg: number;
+  rawKg: number;
+  monds: number;
+  entries: InventoryHistoryEntry[];
+}
+
 export interface Paginated<T> {
   items: T[];
   total: number;

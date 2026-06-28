@@ -10,6 +10,8 @@ import { Purchases } from './pages/Purchases';
 import { Ledger } from './pages/Ledger';
 import { Accounts } from './pages/Accounts';
 import { AccountLedger } from './pages/AccountLedger';
+import { Inventory } from './pages/Inventory';
+import { InventoryHistory } from './pages/InventoryHistory';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReceiptPrint } from './pages/print/ReceiptPrint';
 import { LedgerStatement } from './pages/print/LedgerStatement';
@@ -58,6 +60,8 @@ export default function App() {
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/accounts/:id/ledger" element={<AccountLedger />} />
           <Route path="/crops" element={<Crops />} />
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/inventory/:cropId" element={<InventoryHistory />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 

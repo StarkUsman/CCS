@@ -6,6 +6,7 @@
     "customers": "گاہک",
     "accounts": "اکاؤنٹس",
     "purchases": "خریداری",
+    "inventory": "انوینٹری",
     "settings": "ترتیبات",
     "logout": "لاگ آؤٹ"
   },
@@ -139,6 +140,21 @@
     "ledgerFor": "اکاؤنٹ کھاتہ — {{name}}",
     "paymentTo": "{{name}} کو ادائیگی",
     "overdrawWarning": "یہ اکاؤنٹ کے بیلنس ({{balance}}) سے زیادہ ہے۔ اکاؤنٹ منفی ہو جائے گا۔"
+  },
+  "inventory": {
+    "title": "انوینٹری",
+    "netStock": "صافی اسٹاک",
+    "rawStock": "کل اسٹاک",
+    "monds": "من",
+    "purchases": "خریداری",
+    "history": "تاریخچہ",
+    "historyFor": "اسٹاک تاریخچہ — {{name}}",
+    "party": "پارٹی",
+    "currentStock": "موجودہ اسٹاک",
+    "runningNet": "چلتا صافی",
+    "runningRaw": "چلتا کل",
+    "purchase": "خریداری",
+    "empty": "ابھی کوئی اسٹاک حرکت نہیں۔ اس فصل کی خریداری یہاں ظاہر ہوگی۔"
   },
   "ledger": {
     "title": "کھاتہ",
