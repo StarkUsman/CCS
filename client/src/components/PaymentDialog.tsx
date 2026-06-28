@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AlertTriangle } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
+import { money } from '@/lib/utils';
 import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
-import { Field, Input, Textarea } from './ui/Input';
+import { Field, Input, Select, Textarea } from './ui/Input';
 import { Spinner } from './ui/Spinner';
 import { useToast } from './ui/Toast';
-import type { Customer } from '@/types';
+import type { Account, Customer } from '@/types';
 
 export function PaymentDialog({
   customer,
@@ -21,12 +23,20 @@ export function PaymentDialog({
   const toast = useToast();
 
   const [amount, setAmount] = useState('');
+  const [accountId, setAccountId] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
 
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: async () => (await api.get<Account[]>('/accounts')).data,
+    enabled: !!customer,
+  });
+
   const reset = () => {
     setAmount('');
+    setAccountId('');
     setRecipientName('');
     setDescription('');
     setPhoto(null);
@@ -36,6 +46,7 @@ export function PaymentDialog({
     mutationFn: async () => {
       const fd = new FormData();
       fd.append('amount', amount);
+      fd.append('accountId', accountId);
       fd.append('recipientName', recipientName);
       fd.append('description', description);
       if (photo) fd.append('photo', photo);
@@ -44,6 +55,7 @@ export function PaymentDialog({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['customers'] });
       qc.invalidateQueries({ queryKey: ['ledger', customer!.id] });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success(t('common.save'));
       reset();
@@ -51,6 +63,11 @@ export function PaymentDialog({
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+
+  const hasAccounts = (accounts?.length ?? 0) > 0;
+  const selectedAccount = accounts?.find((a) => String(a.id) === accountId);
+  const overdraw =
+    !!selectedAccount && Number(amount) > selectedAccount.balance && Number(amount) > 0;
 
   return (
     <Modal
@@ -76,6 +93,29 @@ export function PaymentDialog({
             required
           />
         </Field>
+        <Field label={t('payment.source')}>
+          {hasAccounts ? (
+            <Select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
+              <option value="">{t('payment.selectAccount')}</option>
+              {accounts?.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({money(a.balance)})
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <div className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+              <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+              <span>{t('payment.noAccounts')}</span>
+            </div>
+          )}
+        </Field>
+        {overdraw && (
+          <div className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+            <span>{t('payment.overdrawWarning', { balance: money(selectedAccount!.balance) })}</span>
+          </div>
+        )}
         <Field label={t('payment.recipient')}>
           <Input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} />
         </Field>
@@ -94,7 +134,7 @@ export function PaymentDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={save.isPending || !amount}>
+          <Button type="submit" disabled={save.isPending || !amount || !accountId}>
             {save.isPending ? <Spinner /> : t('common.save')}
           </Button>
         </div>

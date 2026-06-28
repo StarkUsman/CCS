@@ -67,7 +67,7 @@ customersRouter.get(
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
       include: {
         purchase: { include: { cropType: true } },
-        payment: true,
+        payment: { include: { account: { select: { id: true, name: true } } } },
       },
     });
 

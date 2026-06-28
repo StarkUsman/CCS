@@ -38,11 +38,40 @@ export interface Purchase {
 export interface Payment {
   id: number;
   customerId: number;
+  accountId: number | null;
   date: string;
   amount: number;
   recipientName: string | null;
   description: string | null;
   photoPath: string | null;
+  account?: { id: number; name: string } | null;
+}
+
+export interface Account {
+  id: number;
+  name: string;
+  bankName: string | null;
+  accountNumber: string | null;
+  openingBalance: number;
+  balance: number;
+}
+
+export type AccountEntryType = 'DEPOSIT' | 'WITHDRAWAL';
+
+export interface AccountEntryRow {
+  id: number;
+  date: string;
+  type: AccountEntryType;
+  amount: number;
+  description: string | null;
+  balance: number;
+  paymentId: number | null;
+  payment: (Payment & { customer: Customer }) | null;
+}
+
+export interface AccountLedgerResponse {
+  account: Account;
+  entries: AccountEntryRow[];
 }
 
 export interface LedgerRow {
@@ -87,5 +116,6 @@ export interface DashboardSummary {
   today: { count: number; weightKg: number; netBill: number };
   totalPayable: number;
   totalReceivable: number;
+  totalInAccounts: number;
   recentPurchases: Purchase[];
 }

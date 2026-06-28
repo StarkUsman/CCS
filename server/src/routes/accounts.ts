@@ -1,0 +1,192 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../db.js';
+import { asyncHandler, HttpError } from '../lib/http.js';
+import { round } from '../lib/calc.js';
+import { recomputeAccountBalance } from '../services/account.js';
+
+export const accountsRouter = Router();
+
+const accountSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required'),
+  bankName: z.string().trim().optional().or(z.literal('')),
+  accountNumber: z.string().trim().optional().or(z.literal('')),
+  openingBalance: z.coerce.number().default(0),
+});
+
+const entrySchema = z.object({
+  type: z.enum(['DEPOSIT', 'WITHDRAWAL']),
+  amount: z.coerce.number().positive('Amount must be greater than 0'),
+  description: z.string().trim().optional().or(z.literal('')),
+  date: z.coerce.date().optional(),
+});
+
+// GET /accounts — list all with cached balance
+accountsRouter.get(
+  '/accounts',
+  asyncHandler(async (_req, res) => {
+    const accounts = await prisma.account.findMany({ orderBy: { name: 'asc' } });
+    res.json(accounts);
+  }),
+);
+
+// GET /accounts/:id
+accountsRouter.get(
+  '/accounts/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const account = await prisma.account.findUnique({ where: { id } });
+    if (!account) throw new HttpError(404, 'Account not found');
+    res.json(account);
+  }),
+);
+
+// GET /accounts/:id/ledger — entries oldest→newest with running balance seeded by openingBalance
+accountsRouter.get(
+  '/accounts/:id/ledger',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const account = await prisma.account.findUnique({ where: { id } });
+    if (!account) throw new HttpError(404, 'Account not found');
+
+    const entries = await prisma.accountEntry.findMany({
+      where: { accountId: id },
+      orderBy: [{ date: 'asc' }, { id: 'asc' }],
+      include: { payment: { include: { customer: true } } },
+    });
+
+    let running = round(account.openingBalance, 2);
+    const rows = entries.map((e) => {
+      running = round(running + (e.type === 'DEPOSIT' ? e.amount : -e.amount), 2);
+      return {
+        id: e.id,
+        date: e.date,
+        type: e.type,
+        amount: e.amount,
+        description: e.description,
+        balance: running,
+        paymentId: e.paymentId,
+        payment: e.payment,
+      };
+    });
+
+    res.json({ account, entries: rows });
+  }),
+);
+
+// POST /accounts
+accountsRouter.post(
+  '/accounts',
+  asyncHandler(async (req, res) => {
+    const data = accountSchema.parse(req.body);
+    const account = await prisma.account.create({
+      data: {
+        name: data.name,
+        bankName: data.bankName || null,
+        accountNumber: data.accountNumber || null,
+        openingBalance: data.openingBalance,
+        balance: data.openingBalance,
+      },
+    });
+    res.status(201).json(account);
+  }),
+);
+
+// PUT /accounts/:id — opening balance may change, so recompute
+accountsRouter.put(
+  '/accounts/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const data = accountSchema.parse(req.body);
+
+    const account = await prisma.$transaction(async (tx) => {
+      const existing = await tx.account.findUnique({ where: { id } });
+      if (!existing) throw new HttpError(404, 'Account not found');
+      await tx.account.update({
+        where: { id },
+        data: {
+          name: data.name,
+          bankName: data.bankName || null,
+          accountNumber: data.accountNumber || null,
+          openingBalance: data.openingBalance,
+        },
+      });
+      await recomputeAccountBalance(tx, id);
+      return tx.account.findUnique({ where: { id } });
+    });
+
+    res.json(account);
+  }),
+);
+
+// DELETE /accounts/:id — blocked if it has entries or linked payments
+accountsRouter.delete(
+  '/accounts/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const [entries, payments] = await Promise.all([
+      prisma.accountEntry.count({ where: { accountId: id } }),
+      prisma.payment.count({ where: { accountId: id } }),
+    ]);
+    if (entries > 0 || payments > 0) {
+      throw new HttpError(
+        409,
+        'Cannot delete an account with transactions or payments. Its ledger must be preserved.',
+      );
+    }
+    await prisma.account.delete({ where: { id } });
+    res.json({ ok: true });
+  }),
+);
+
+// POST /accounts/:id/entries — manual deposit / withdrawal
+accountsRouter.post(
+  '/accounts/:id/entries',
+  asyncHandler(async (req, res) => {
+    const accountId = Number(req.params.id);
+    const account = await prisma.account.findUnique({ where: { id: accountId } });
+    if (!account) throw new HttpError(404, 'Account not found');
+
+    const data = entrySchema.parse(req.body);
+    const date = data.date ?? new Date();
+
+    const entry = await prisma.$transaction(async (tx) => {
+      const created = await tx.accountEntry.create({
+        data: {
+          accountId,
+          date,
+          type: data.type,
+          amount: data.amount,
+          description: data.description || null,
+        },
+      });
+      await recomputeAccountBalance(tx, accountId);
+      return created;
+    });
+
+    res.status(201).json(entry);
+  }),
+);
+
+// DELETE /account-entries/:id — manual entries only (payment-linked entries are owned by the payment)
+accountsRouter.delete(
+  '/account-entries/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const entry = await prisma.accountEntry.findUnique({ where: { id } });
+    if (!entry) throw new HttpError(404, 'Entry not found');
+    if (entry.paymentId != null) {
+      throw new HttpError(
+        409,
+        'This entry belongs to a customer payment. Delete it from the customer ledger instead.',
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.accountEntry.delete({ where: { id } });
+      await recomputeAccountBalance(tx, entry.accountId);
+    });
+
+    res.json({ ok: true });
+  }),
+);

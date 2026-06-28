@@ -16,6 +16,8 @@ import { cropsRouter } from './routes/crops.js';
 import { customersRouter } from './routes/customers.js';
 import { purchasesRouter } from './routes/purchases.js';
 import { paymentsRouter, UPLOADS_DIR } from './routes/payments.js';
+import { accountsRouter } from './routes/accounts.js';
+import { inventoryRouter } from './routes/inventory.js';
 import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
 
@@ -40,6 +42,8 @@ app.use('/api/crops', requireAuth, cropsRouter);
 app.use('/api/customers', requireAuth, customersRouter);
 app.use('/api/purchases', requireAuth, purchasesRouter);
 app.use('/api', requireAuth, paymentsRouter); // /api/customers/:id/payments, /api/payments/:id
+app.use('/api', requireAuth, accountsRouter); // /api/accounts, /api/accounts/:id/..., /api/account-entries/:id
+app.use('/api/inventory', requireAuth, inventoryRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
 app.use('/api/dashboard', requireAuth, dashboardRouter);
 

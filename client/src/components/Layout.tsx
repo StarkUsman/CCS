@@ -5,6 +5,7 @@ import {
   Wheat,
   Users,
   ShoppingCart,
+  Landmark,
   Settings as SettingsIcon,
   LogOut,
   Languages,
@@ -18,6 +19,7 @@ const nav = [
   { to: '/', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
   { to: '/purchases', key: 'nav.purchases', icon: ShoppingCart },
   { to: '/customers', key: 'nav.customers', icon: Users },
+  { to: '/accounts', key: 'nav.accounts', icon: Landmark },
   { to: '/crops', key: 'nav.crops', icon: Wheat },
   { to: '/settings', key: 'nav.settings', icon: SettingsIcon },
 ];

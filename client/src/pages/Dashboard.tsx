@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ShoppingCart, Scale, ArrowUpCircle, ArrowDownCircle, Users, Wheat } from 'lucide-react';
+import { ShoppingCart, Scale, ArrowUpCircle, ArrowDownCircle, Users, Landmark } from 'lucide-react';
 import { api } from '@/lib/api';
 import { money, num, formatDate } from '@/lib/utils';
 import { PageHeader } from '@/components/Layout';
@@ -55,6 +55,7 @@ export function Dashboard() {
         <Stat label={t('dashboard.todayValue')} value={money(data.today.netBill)} icon={ShoppingCart} />
         <Stat label={t('dashboard.totalPayable')} value={money(data.totalPayable)} icon={ArrowUpCircle} tone="green" />
         <Stat label={t('dashboard.totalReceivable')} value={money(data.totalReceivable)} icon={ArrowDownCircle} tone="red" />
+        <Stat label={t('dashboard.totalInAccounts')} value={money(data.totalInAccounts)} icon={Landmark} tone="green" />
         <Stat label={t('dashboard.customers')} value={num(data.customerCount, 0)} icon={Users} />
       </div>
 

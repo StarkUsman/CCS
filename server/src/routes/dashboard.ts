@@ -17,6 +17,7 @@ dashboardRouter.get(
       purchaseCount,
       todayAgg,
       balances,
+      accountsAgg,
       recentPurchases,
     ] = await Promise.all([
       prisma.customer.count(),
@@ -28,6 +29,7 @@ dashboardRouter.get(
         _sum: { weightKg: true, netBill: true },
       }),
       prisma.customer.findMany({ select: { balance: true } }),
+      prisma.account.aggregate({ _sum: { balance: true } }),
       prisma.purchase.findMany({
         include: { customer: true, cropType: true },
         orderBy: [{ date: 'desc' }, { id: 'desc' }],
@@ -53,6 +55,7 @@ dashboardRouter.get(
       },
       totalPayable: round(totalPayable, 2),
       totalReceivable: round(totalReceivable, 2),
+      totalInAccounts: round(accountsAgg._sum.balance ?? 0, 2),
       recentPurchases,
     });
   }),
