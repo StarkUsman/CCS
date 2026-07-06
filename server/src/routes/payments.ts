@@ -1,36 +1,15 @@
 import { Router } from 'express';
-import multer from 'multer';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { recomputeBalance } from '../services/ledger.js';
 import { recomputeAccountBalance } from '../services/account.js';
+import { upload, deletePhoto, UPLOADS_DIR } from '../lib/uploads.js';
 
 export const paymentsRouter = Router();
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, unique);
-  },
-});
-const upload = multer({
-  storage,
-  limits: { fileSize: 8 * 1024 * 1024 }, // 8 MB
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) cb(null, true);
-    else cb(new Error('Only image files are allowed'));
-  },
-});
+// Re-exported for index.ts (serves /uploads behind auth).
+export { UPLOADS_DIR };
 
 const paymentSchema = z.object({
   amount: z.coerce.number().positive('Amount must be greater than 0'),
@@ -39,12 +18,6 @@ const paymentSchema = z.object({
   description: z.string().trim().optional().or(z.literal('')),
   date: z.coerce.date().optional(),
 });
-
-function deletePhoto(photoPath: string | null) {
-  if (!photoPath) return;
-  const file = path.join(UPLOADS_DIR, path.basename(photoPath));
-  fs.promises.unlink(file).catch(() => {});
-}
 
 // GET /customers/:id/payments
 paymentsRouter.get(

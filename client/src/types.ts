@@ -66,12 +66,49 @@ export interface AccountEntryRow {
   description: string | null;
   balance: number;
   paymentId: number | null;
+  sellerPaymentId: number | null;
   payment: (Payment & { customer: Customer }) | null;
+  sellerPayment: (SellerPayment & { seller: Seller }) | null;
 }
 
 export interface AccountLedgerResponse {
   account: Account;
   entries: AccountEntryRow[];
+}
+
+export interface Seller {
+  id: number;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  balance: number; // + = seller owes us, - = advance (we owe them)
+}
+
+export interface SellerPayment {
+  id: number;
+  sellerId: number;
+  accountId: number | null;
+  date: string;
+  amount: number;
+  receivedFrom: string | null;
+  description: string | null;
+  photoPath: string | null;
+  account?: { id: number; name: string } | null;
+}
+
+export interface SellerLedgerRow {
+  id: number;
+  date: string;
+  type: 'DEBIT' | 'CREDIT';
+  amount: number;
+  description: string | null;
+  balance: number;
+  payment: SellerPayment | null;
+}
+
+export interface SellerLedgerResponse {
+  seller: Seller;
+  entries: SellerLedgerRow[];
 }
 
 export interface LedgerRow {

@@ -17,6 +17,8 @@ import { customersRouter } from './routes/customers.js';
 import { purchasesRouter } from './routes/purchases.js';
 import { paymentsRouter, UPLOADS_DIR } from './routes/payments.js';
 import { accountsRouter } from './routes/accounts.js';
+import { sellersRouter } from './routes/sellers.js';
+import { sellerPaymentsRouter } from './routes/sellerPayments.js';
 import { inventoryRouter } from './routes/inventory.js';
 import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
@@ -43,6 +45,8 @@ app.use('/api/customers', requireAuth, customersRouter);
 app.use('/api/purchases', requireAuth, purchasesRouter);
 app.use('/api', requireAuth, paymentsRouter); // /api/customers/:id/payments, /api/payments/:id
 app.use('/api', requireAuth, accountsRouter); // /api/accounts, /api/accounts/:id/..., /api/account-entries/:id
+app.use('/api/sellers', requireAuth, sellersRouter);
+app.use('/api', requireAuth, sellerPaymentsRouter); // /api/sellers/:id/payments, /api/seller-payments/:id
 app.use('/api/inventory', requireAuth, inventoryRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
 app.use('/api/dashboard', requireAuth, dashboardRouter);

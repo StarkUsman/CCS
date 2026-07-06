@@ -87,32 +87,87 @@ model Payment {
 
 // A business bank account / cash drawer money is paid out from.
 model Account {
-  id             Int            @id @default(autoincrement())
+  id             Int             @id @default(autoincrement())
   name           String // account title / holder
   bankName       String?
   accountNumber  String?
-  openingBalance Float          @default(0)
-  balance        Float          @default(0) // cached: openingBalance + Σ(DEPOSIT) - Σ(WITHDRAWAL)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  openingBalance Float           @default(0)
+  balance        Float           @default(0) // cached: openingBalance + Σ(DEPOSIT) - Σ(WITHDRAWAL)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   entries        AccountEntry[]
   payments       Payment[]
+  sellerPayments SellerPayment[]
 }
 
 model AccountEntry {
-  id          Int      @id @default(autoincrement())
-  accountId   Int
-  date        DateTime @default(now())
-  type        String // "DEPOSIT" | "WITHDRAWAL"
-  amount      Float
-  description String?
-  paymentId   Int?     @unique // set for customer-payment withdrawals; null for manual entries
-  createdAt   DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  accountId       Int
+  date            DateTime @default(now())
+  type            String // "DEPOSIT" | "WITHDRAWAL"
+  amount          Float
+  description     String?
+  paymentId       Int?     @unique // set for customer-payment withdrawals; null for manual entries
+  sellerPaymentId Int?     @unique // set for seller-payment deposits
+  createdAt       DateTime @default(now())
 
-  account Account  @relation(fields: [accountId], references: [id])
-  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  account       Account        @relation(fields: [accountId], references: [id])
+  payment       Payment?       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  sellerPayment SellerPayment? @relation(fields: [sellerPaymentId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
+  @@index([date])
+}
+
+// A trader/buyer the shop sells inventory to (a receivable: + balance = owes us).
+model Seller {
+  id            Int                 @id @default(autoincrement())
+  name          String
+  phone         String?
+  address       String?
+  balance       Float               @default(0) // + = seller owes us, - = advance (we owe them)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  payments      SellerPayment[]
+  ledgerEntries SellerLedgerEntry[]
+
+  @@index([name])
+}
+
+model SellerPayment {
+  id           Int                @id @default(autoincrement())
+  sellerId     Int
+  accountId    Int? // business account credited (required by the API)
+  date         DateTime           @default(now())
+  amount       Float
+  receivedFrom String? // optional payer name
+  description  String?
+  photoPath    String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  seller       Seller             @relation(fields: [sellerId], references: [id])
+  account      Account?           @relation(fields: [accountId], references: [id])
+  ledgerEntry  SellerLedgerEntry?
+  accountEntry AccountEntry?
+
+  @@index([sellerId])
+  @@index([accountId])
+  @@index([date])
+}
+
+model SellerLedgerEntry {
+  id          Int            @id @default(autoincrement())
+  sellerId    Int
+  date        DateTime       @default(now())
+  type        String // "DEBIT" (sale → owes us more) | "CREDIT" (payment → owes us less)
+  amount      Float
+  description String?
+  paymentId   Int?           @unique // set for payment-linked entries; saleId added later
+  createdAt   DateTime       @default(now())
+  seller      Seller         @relation(fields: [sellerId], references: [id])
+  payment     SellerPayment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
   @@index([date])
 }
 
