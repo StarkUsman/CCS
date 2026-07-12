@@ -42,6 +42,34 @@ export interface PurchaseComputed {
   netBill: number; // amount - transportCost (final)
 }
 
+// ---- Sale math ----------------------------------------------------------
+// Selling stock to a buyer. Gross weight is entered; kaat + moisture loss are
+// deducted to get the net weight the buyer actually pays for.
+
+export interface SaleInput {
+  weightKg: number;
+  kaatKg: number;
+  moistureLossKg: number;
+  pricePerMond: number;
+}
+
+export interface SaleComputed {
+  weightMonds: number; // gross monds (display)
+  netWeightKg: number; // weightKg - kaatKg - moistureLossKg (floored at 0)
+  netWeightMonds: number;
+  netAmount: number; // netWeightMonds * pricePerMond (buyer owes this)
+}
+
+export function computeSale(input: SaleInput, settings: { maundKg: number }): SaleComputed {
+  const { maundKg } = settings;
+  const weightKg = input.weightKg || 0;
+  const weightMonds = maundKg ? round(weightKg / maundKg, 4) : 0;
+  const netWeightKg = round(Math.max(0, weightKg - (input.kaatKg || 0) - (input.moistureLossKg || 0)), 2);
+  const netWeightMonds = maundKg ? round(netWeightKg / maundKg, 4) : 0;
+  const netAmount = round(netWeightMonds * (input.pricePerMond || 0), 2);
+  return { weightMonds, netWeightKg, netWeightMonds, netAmount };
+}
+
 // Number of bags counted for kaat (the partial bag counts as a full bag when
 // its fraction of a bag is >= 0.5).
 function bagCount(fullBags: number, fraction: number): number {

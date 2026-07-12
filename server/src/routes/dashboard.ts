@@ -16,7 +16,9 @@ dashboardRouter.get(
       cropCount,
       purchaseCount,
       todayAgg,
+      todaySalesAgg,
       balances,
+      buyerBalances,
       accountsAgg,
       recentPurchases,
     ] = await Promise.all([
@@ -28,7 +30,13 @@ dashboardRouter.get(
         _count: { _all: true },
         _sum: { weightKg: true, netBill: true },
       }),
+      prisma.sale.aggregate({
+        where: { date: { gte: startOfToday } },
+        _count: { _all: true },
+        _sum: { netAmount: true },
+      }),
       prisma.customer.findMany({ select: { balance: true } }),
+      prisma.buyer.findMany({ select: { balance: true } }),
       prisma.account.aggregate({ _sum: { balance: true } }),
       prisma.purchase.findMany({
         include: { customer: true, cropType: true },
@@ -44,6 +52,11 @@ dashboardRouter.get(
       else if (c.balance < 0) totalReceivable += -c.balance;
     }
 
+    let buyersOwe = 0; // buyers owe us (positive balances)
+    for (const b of buyerBalances) {
+      if (b.balance > 0) buyersOwe += b.balance;
+    }
+
     res.json({
       customerCount,
       cropCount,
@@ -53,8 +66,13 @@ dashboardRouter.get(
         weightKg: round(todayAgg._sum.weightKg ?? 0, 2),
         netBill: round(todayAgg._sum.netBill ?? 0, 2),
       },
+      todaySales: {
+        count: todaySalesAgg._count._all,
+        netAmount: round(todaySalesAgg._sum.netAmount ?? 0, 2),
+      },
       totalPayable: round(totalPayable, 2),
       totalReceivable: round(totalReceivable, 2),
+      buyersOwe: round(buyersOwe, 2),
       totalInAccounts: round(accountsAgg._sum.balance ?? 0, 2),
       recentPurchases,
     });

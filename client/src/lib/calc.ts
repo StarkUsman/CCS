@@ -36,6 +36,31 @@ function bagCount(fullBags: number, fraction: number): number {
   return fullBags + (fraction >= 0.5 ? 1 : 0);
 }
 
+// ---- Sale math (mirror of server) ---------------------------------------
+export interface SaleInput {
+  weightKg: number;
+  kaatKg: number;
+  moistureLossKg: number;
+  pricePerMond: number;
+}
+
+export interface SaleComputed {
+  weightMonds: number;
+  netWeightKg: number;
+  netWeightMonds: number;
+  netAmount: number;
+}
+
+export function computeSale(input: SaleInput, settings: { maundKg: number }): SaleComputed {
+  const { maundKg } = settings;
+  const weightKg = input.weightKg || 0;
+  const weightMonds = maundKg ? round(weightKg / maundKg, 4) : 0;
+  const netWeightKg = round(Math.max(0, weightKg - (input.kaatKg || 0) - (input.moistureLossKg || 0)), 2);
+  const netWeightMonds = maundKg ? round(netWeightKg / maundKg, 4) : 0;
+  const netAmount = round(netWeightMonds * (input.pricePerMond || 0), 2);
+  return { weightMonds, netWeightKg, netWeightMonds, netAmount };
+}
+
 export function computePurchase(
   input: PurchaseInput,
   settings: { maundKg: number; kaatKgPerBag: number },

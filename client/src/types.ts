@@ -111,6 +111,25 @@ export interface BuyerLedgerResponse {
   entries: BuyerLedgerRow[];
 }
 
+export interface Sale {
+  id: number; // also the order number
+  buyerId: number;
+  cropTypeId: number;
+  date: string;
+  vehicleNumber: string | null;
+  driverName: string | null;
+  weightKg: number; // gross
+  weightMonds: number; // gross monds
+  kaatKg: number;
+  moistureLossKg: number;
+  netWeightKg: number;
+  netWeightMonds: number;
+  pricePerMond: number;
+  netAmount: number;
+  buyer: Buyer;
+  cropType: CropType;
+}
+
 export interface LedgerRow {
   id: number;
   date: string;
@@ -144,13 +163,15 @@ export interface InventoryItem {
   rawKg: number;
   monds: number;
   purchaseCount: number;
+  saleCount: number;
 }
 
 export interface InventoryHistoryEntry {
-  id: number;
+  id: string;
   date: string;
   type: 'PURCHASE' | 'SALE';
   purchaseId: number | null;
+  saleId: number | null;
   party: string;
   netKg: number;
   rawKg: number;
@@ -180,8 +201,10 @@ export interface DashboardSummary {
   cropCount: number;
   purchaseCount: number;
   today: { count: number; weightKg: number; netBill: number };
+  todaySales: { count: number; netAmount: number };
   totalPayable: number;
   totalReceivable: number;
+  buyersOwe: number;
   totalInAccounts: number;
   recentPurchases: Purchase[];
 }

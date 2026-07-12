@@ -17,6 +17,7 @@ model CropType {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   purchases Purchase[]
+  sales     Sale[]
 }
 
 model Customer {
@@ -130,6 +131,7 @@ model Buyer {
   updatedAt     DateTime           @updatedAt
   payments      BuyerPayment[]
   ledgerEntries BuyerLedgerEntry[]
+  sales         Sale[]
 
   @@index([name])
 }
@@ -162,12 +164,41 @@ model BuyerLedgerEntry {
   type        String // "DEBIT" (sale → owes us more) | "CREDIT" (payment → owes us less)
   amount      Float
   description String?
-  paymentId   Int?          @unique // set for payment-linked entries; saleId added later
+  paymentId   Int?          @unique // set for payment-linked entries (CREDIT)
+  saleId      Int?          @unique // set for sale-linked entries (DEBIT)
   createdAt   DateTime      @default(now())
   buyer       Buyer         @relation(fields: [buyerId], references: [id])
   payment     BuyerPayment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  sale        Sale?         @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
   @@index([buyerId])
+  @@index([date])
+}
+
+// Selling crop stock out of inventory to a buyer (a receivable → buyer DEBIT).
+model Sale {
+  id             Int               @id @default(autoincrement()) // id == order number
+  buyerId        Int
+  cropTypeId     Int
+  date           DateTime          @default(now())
+  vehicleNumber  String?
+  driverName     String?
+  weightKg       Float // gross weight entered (KG)
+  weightMonds    Float // gross monds (weightKg / maundKg)
+  kaatKg         Float             @default(0)
+  moistureLossKg Float             @default(0)
+  netWeightKg    Float // weightKg - kaatKg - moistureLossKg
+  netWeightMonds Float
+  pricePerMond   Float
+  netAmount      Float // netWeightMonds * pricePerMond (buyer owes this)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  buyer          Buyer             @relation(fields: [buyerId], references: [id])
+  cropType       CropType          @relation(fields: [cropTypeId], references: [id])
+  ledgerEntry    BuyerLedgerEntry?
+
+  @@index([buyerId])
+  @@index([cropTypeId])
   @@index([date])
 }
 

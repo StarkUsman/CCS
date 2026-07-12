@@ -70,22 +70,36 @@ export function InventoryHistory() {
                 </td>
               </tr>
             )}
-            {entries.map((e) => (
-              <tr key={e.id}>
-                <td className="px-4 py-2 whitespace-nowrap">{formatDateTime(e.date)}</td>
-                <td className="px-4 py-2">
-                  <span className="me-2 rounded bg-brand-100 px-1.5 py-0.5 text-xs font-medium text-brand-700">
-                    {t('inventory.purchase')}
-                  </span>
-                  {e.party}
-                </td>
-                <td className="px-4 py-2 text-end text-brand-700">+{num(e.netKg)}</td>
-                <td className="px-4 py-2 text-end text-gray-600">+{num(e.rawKg)}</td>
-                <td className="px-4 py-2 text-end text-gray-600">{num(e.monds, 4)}</td>
-                <td className="px-4 py-2 text-end font-medium">{num(e.runningNetKg)}</td>
-                <td className="px-4 py-2 text-end font-medium">{num(e.runningRawKg)}</td>
-              </tr>
-            ))}
+            {entries.map((e) => {
+              const isSale = e.type === 'SALE';
+              const sign = isSale ? '−' : '+';
+              return (
+                <tr key={e.id}>
+                  <td className="px-4 py-2 whitespace-nowrap">{formatDateTime(e.date)}</td>
+                  <td className="px-4 py-2">
+                    <span
+                      className={`me-2 rounded px-1.5 py-0.5 text-xs font-medium ${
+                        isSale ? 'bg-red-100 text-red-700' : 'bg-brand-100 text-brand-700'
+                      }`}
+                    >
+                      {isSale ? t('inventory.sale') : t('inventory.purchase')}
+                    </span>
+                    {e.party}
+                  </td>
+                  <td className={`px-4 py-2 text-end ${isSale ? 'text-red-600' : 'text-brand-700'}`}>
+                    {sign}
+                    {num(e.netKg)}
+                  </td>
+                  <td className="px-4 py-2 text-end text-gray-600">
+                    {sign}
+                    {num(e.rawKg)}
+                  </td>
+                  <td className="px-4 py-2 text-end text-gray-600">{num(e.monds, 4)}</td>
+                  <td className="px-4 py-2 text-end font-medium">{num(e.runningNetKg)}</td>
+                  <td className="px-4 py-2 text-end font-medium">{num(e.runningRawKg)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

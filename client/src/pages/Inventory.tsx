@@ -32,13 +32,14 @@ export function Inventory() {
               <th className="px-4 py-2 text-end">{t('inventory.rawStock')}</th>
               <th className="px-4 py-2 text-end">{t('inventory.monds')}</th>
               <th className="px-4 py-2 text-end">{t('inventory.purchases')}</th>
+              <th className="px-4 py-2 text-end">{t('inventory.sales')}</th>
               <th className="px-4 py-2 text-end">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {data?.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-400">
+                <td colSpan={7} className="px-4 py-6 text-center text-gray-400">
                   {t('common.noData')}
                 </td>
               </tr>
@@ -54,6 +55,7 @@ export function Inventory() {
                 </td>
                 <td className="px-4 py-2 text-end text-gray-700">{num(it.monds, 4)}</td>
                 <td className="px-4 py-2 text-end text-gray-500">{num(it.purchaseCount, 0)}</td>
+                <td className="px-4 py-2 text-end text-gray-500">{num(it.saleCount, 0)}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end">
                     <Button
