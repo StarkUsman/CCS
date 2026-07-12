@@ -97,7 +97,7 @@ model Account {
   updatedAt      DateTime        @updatedAt
   entries        AccountEntry[]
   payments       Payment[]
-  sellerPayments SellerPayment[]
+  buyerPayments  BuyerPayment[]
 }
 
 model AccountEntry {
@@ -108,66 +108,66 @@ model AccountEntry {
   amount          Float
   description     String?
   paymentId       Int?     @unique // set for customer-payment withdrawals; null for manual entries
-  sellerPaymentId Int?     @unique // set for seller-payment deposits
+  buyerPaymentId  Int?     @unique // set for buyer-payment deposits
   createdAt       DateTime @default(now())
 
-  account       Account        @relation(fields: [accountId], references: [id])
-  payment       Payment?       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  sellerPayment SellerPayment? @relation(fields: [sellerPaymentId], references: [id], onDelete: Cascade)
+  account      Account       @relation(fields: [accountId], references: [id])
+  payment      Payment?      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  buyerPayment BuyerPayment? @relation(fields: [buyerPaymentId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
   @@index([date])
 }
 
 // A trader/buyer the shop sells inventory to (a receivable: + balance = owes us).
-model Seller {
-  id            Int                 @id @default(autoincrement())
+model Buyer {
+  id            Int                @id @default(autoincrement())
   name          String
   phone         String?
   address       String?
-  balance       Float               @default(0) // + = seller owes us, - = advance (we owe them)
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
-  payments      SellerPayment[]
-  ledgerEntries SellerLedgerEntry[]
+  balance       Float              @default(0) // + = buyer owes us, - = advance (we owe them)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  payments      BuyerPayment[]
+  ledgerEntries BuyerLedgerEntry[]
 
   @@index([name])
 }
 
-model SellerPayment {
-  id           Int                @id @default(autoincrement())
-  sellerId     Int
+model BuyerPayment {
+  id           Int               @id @default(autoincrement())
+  buyerId      Int
   accountId    Int? // business account credited (required by the API)
-  date         DateTime           @default(now())
+  date         DateTime          @default(now())
   amount       Float
   receivedFrom String? // optional payer name
   description  String?
   photoPath    String?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  seller       Seller             @relation(fields: [sellerId], references: [id])
-  account      Account?           @relation(fields: [accountId], references: [id])
-  ledgerEntry  SellerLedgerEntry?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  buyer        Buyer             @relation(fields: [buyerId], references: [id])
+  account      Account?          @relation(fields: [accountId], references: [id])
+  ledgerEntry  BuyerLedgerEntry?
   accountEntry AccountEntry?
 
-  @@index([sellerId])
+  @@index([buyerId])
   @@index([accountId])
   @@index([date])
 }
 
-model SellerLedgerEntry {
-  id          Int            @id @default(autoincrement())
-  sellerId    Int
-  date        DateTime       @default(now())
+model BuyerLedgerEntry {
+  id          Int           @id @default(autoincrement())
+  buyerId     Int
+  date        DateTime      @default(now())
   type        String // "DEBIT" (sale → owes us more) | "CREDIT" (payment → owes us less)
   amount      Float
   description String?
-  paymentId   Int?           @unique // set for payment-linked entries; saleId added later
-  createdAt   DateTime       @default(now())
-  seller      Seller         @relation(fields: [sellerId], references: [id])
-  payment     SellerPayment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId   Int?          @unique // set for payment-linked entries; saleId added later
+  createdAt   DateTime      @default(now())
+  buyer       Buyer         @relation(fields: [buyerId], references: [id])
+  payment     BuyerPayment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
-  @@index([sellerId])
+  @@index([buyerId])
   @@index([date])
 }
 

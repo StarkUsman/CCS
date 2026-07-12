@@ -54,7 +54,7 @@ accountsRouter.get(
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
       include: {
         payment: { include: { customer: true } },
-        sellerPayment: { include: { seller: true } },
+        buyerPayment: { include: { buyer: true } },
       },
     });
 
@@ -69,9 +69,9 @@ accountsRouter.get(
         description: e.description,
         balance: running,
         paymentId: e.paymentId,
-        sellerPaymentId: e.sellerPaymentId,
+        buyerPaymentId: e.buyerPaymentId,
         payment: e.payment,
-        sellerPayment: e.sellerPayment,
+        buyerPayment: e.buyerPayment,
       };
     });
 
@@ -129,12 +129,12 @@ accountsRouter.delete(
   '/accounts/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const [entries, payments, sellerPayments] = await Promise.all([
+    const [entries, payments, buyerPayments] = await Promise.all([
       prisma.accountEntry.count({ where: { accountId: id } }),
       prisma.payment.count({ where: { accountId: id } }),
-      prisma.sellerPayment.count({ where: { accountId: id } }),
+      prisma.buyerPayment.count({ where: { accountId: id } }),
     ]);
-    if (entries > 0 || payments > 0 || sellerPayments > 0) {
+    if (entries > 0 || payments > 0 || buyerPayments > 0) {
       throw new HttpError(
         409,
         'Cannot delete an account with transactions or payments. Its ledger must be preserved.',
@@ -187,10 +187,10 @@ accountsRouter.delete(
         'This entry belongs to a customer payment. Delete it from the customer ledger instead.',
       );
     }
-    if (entry.sellerPaymentId != null) {
+    if (entry.buyerPaymentId != null) {
       throw new HttpError(
         409,
-        'This entry belongs to a seller payment. Delete it from the seller ledger instead.',
+        'This entry belongs to a buyer payment. Delete it from the buyer ledger instead.',
       );
     }
 

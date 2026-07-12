@@ -21,7 +21,7 @@ const nav = [
   { to: '/', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
   { to: '/purchases', key: 'nav.purchases', icon: ShoppingCart },
   { to: '/customers', key: 'nav.customers', icon: Users },
-  { to: '/sellers', key: 'nav.sellers', icon: Store },
+  { to: '/buyers', key: 'nav.buyers', icon: Store },
   { to: '/accounts', key: 'nav.accounts', icon: Landmark },
   { to: '/crops', key: 'nav.crops', icon: Wheat },
   { to: '/inventory', key: 'nav.inventory', icon: Boxes },

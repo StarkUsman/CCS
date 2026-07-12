@@ -4,7 +4,7 @@
     "dashboard": "Dashboard",
     "crops": "Crop Types",
     "customers": "Customers",
-    "sellers": "Sellers",
+    "buyers": "Buyers",
     "accounts": "Accounts",
     "purchases": "Purchases",
     "inventory": "Inventory",
@@ -76,14 +76,14 @@
     "deleteConfirm": "Delete this customer?",
     "searchPlaceholder": "Search name or phone…"
   },
-  "sellers": {
-    "title": "Sellers",
+  "buyers": {
+    "title": "Buyers",
     "name": "Name",
     "phone": "Phone",
     "address": "Address",
     "balance": "Balance",
-    "add": "Add Seller",
-    "edit": "Edit Seller",
+    "add": "Add Buyer",
+    "edit": "Edit Buyer",
     "ledger": "Ledger",
     "ledgerFor": "Ledger — {{name}}",
     "addPayment": "Add Payment",
@@ -92,11 +92,11 @@
     "settled": "Settled",
     "sale": "Sale",
     "payment": "Payment",
-    "deleteConfirm": "Delete this seller?",
+    "deleteConfirm": "Delete this buyer?",
     "searchPlaceholder": "Search name or phone…",
     "empty": "No ledger entries yet. Payments (and future sales) will appear here."
   },
-  "sellerPayment": {
+  "buyerPayment": {
     "title": "Add Payment",
     "for": "Payment from {{name}}",
     "amount": "Amount",
@@ -106,7 +106,7 @@
     "receivedFrom": "Received From",
     "description": "Description",
     "photo": "Photo Attachment",
-    "deleteConfirm": "Delete this payment? The seller and account balances will be updated."
+    "deleteConfirm": "Delete this payment? The buyer and account balances will be updated."
   },
   "purchases": {
     "title": "Purchases",

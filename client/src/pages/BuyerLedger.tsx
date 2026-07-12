@@ -9,13 +9,13 @@ import { PageHeader, Button } from '@/components/Layout';
 import { PageLoader } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { SellerPaymentDialog } from '@/components/SellerPaymentDialog';
-import type { SellerLedgerResponse } from '@/types';
+import { BuyerPaymentDialog } from '@/components/BuyerPaymentDialog';
+import type { BuyerLedgerResponse } from '@/types';
 
-export function SellerLedger() {
+export function BuyerLedger() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const sellerId = Number(id);
+  const buyerId = Number(id);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -23,16 +23,16 @@ export function SellerLedger() {
   const [payOpen, setPayOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['seller-ledger', sellerId],
+    queryKey: ['buyer-ledger', buyerId],
     queryFn: async () =>
-      (await api.get<SellerLedgerResponse>(`/sellers/${sellerId}/ledger`)).data,
+      (await api.get<BuyerLedgerResponse>(`/buyers/${buyerId}/ledger`)).data,
   });
 
   const delPayment = useMutation({
-    mutationFn: (paymentId: number) => api.delete(`/seller-payments/${paymentId}`),
+    mutationFn: (paymentId: number) => api.delete(`/buyer-payments/${paymentId}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['seller-ledger', sellerId] });
-      qc.invalidateQueries({ queryKey: ['sellers'] });
+      qc.invalidateQueries({ queryKey: ['buyer-ledger', buyerId] });
+      qc.invalidateQueries({ queryKey: ['buyers'] });
       qc.invalidateQueries({ queryKey: ['accounts'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success(t('common.delete'));
@@ -42,12 +42,12 @@ export function SellerLedger() {
 
   if (isLoading || !data) return <PageLoader />;
 
-  const { seller, entries } = data;
-  const balance = seller.balance;
+  const { buyer, entries } = data;
+  const balance = buyer.balance;
   const owesUs = balance > 0;
 
   const onDeletePayment = async (paymentId: number) => {
-    if (await confirm(t('sellerPayment.deleteConfirm'))) delPayment.mutate(paymentId);
+    if (await confirm(t('buyerPayment.deleteConfirm'))) delPayment.mutate(paymentId);
   };
 
   const openPhoto = async (path: string) => {
@@ -63,12 +63,12 @@ export function SellerLedger() {
 
   return (
     <div>
-      <PageHeader title={t('sellers.ledgerFor', { name: seller.name })}>
-        <Button variant="outline" onClick={() => navigate('/sellers')}>
+      <PageHeader title={t('buyers.ledgerFor', { name: buyer.name })}>
+        <Button variant="outline" onClick={() => navigate('/buyers')}>
           <ArrowLeft size={16} /> {t('common.back')}
         </Button>
         <Button variant="outline" onClick={() => setPayOpen(true)}>
-          <Wallet size={16} /> {t('sellers.addPayment')}
+          <Wallet size={16} /> {t('buyers.addPayment')}
         </Button>
       </PageHeader>
 
@@ -79,10 +79,10 @@ export function SellerLedger() {
         </span>
         <span className="text-xs text-gray-500">
           {Math.abs(balance) < 0.005
-            ? t('sellers.settled')
+            ? t('buyers.settled')
             : owesUs
-            ? t('sellers.owes')
-            : t('sellers.advance')}
+            ? t('buyers.owes')
+            : t('buyers.advance')}
         </span>
       </div>
 
@@ -92,8 +92,8 @@ export function SellerLedger() {
             <tr>
               <th className="px-4 py-2 text-start">{t('ledger.date')}</th>
               <th className="px-4 py-2 text-start">{t('ledger.description')}</th>
-              <th className="px-4 py-2 text-end">{t('sellers.sale')}</th>
-              <th className="px-4 py-2 text-end">{t('sellers.payment')}</th>
+              <th className="px-4 py-2 text-end">{t('buyers.sale')}</th>
+              <th className="px-4 py-2 text-end">{t('buyers.payment')}</th>
               <th className="px-4 py-2 text-end">{t('ledger.balance')}</th>
               <th className="px-4 py-2 text-end">{t('common.actions')}</th>
             </tr>
@@ -102,7 +102,7 @@ export function SellerLedger() {
             {entries.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-gray-400">
-                  {t('sellers.empty')}
+                  {t('buyers.empty')}
                 </td>
               </tr>
             )}
@@ -124,7 +124,7 @@ export function SellerLedger() {
                         variant="ghost"
                         size="sm"
                         onClick={() => openPhoto(e.payment!.photoPath!)}
-                        title={t('sellerPayment.photo')}
+                        title={t('buyerPayment.photo')}
                       >
                         <ImageIcon size={15} />
                       </Button>
@@ -146,7 +146,7 @@ export function SellerLedger() {
         </table>
       </div>
 
-      <SellerPaymentDialog seller={payOpen ? seller : null} onClose={() => setPayOpen(false)} />
+      <BuyerPaymentDialog buyer={payOpen ? buyer : null} onClose={() => setPayOpen(false)} />
     </div>
   );
 }

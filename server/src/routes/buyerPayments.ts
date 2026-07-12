@@ -2,13 +2,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
-import { recomputeSellerBalance } from '../services/seller.js';
+import { recomputeBuyerBalance } from '../services/buyer.js';
 import { recomputeAccountBalance } from '../services/account.js';
 import { upload, deletePhoto } from '../lib/uploads.js';
 
-export const sellerPaymentsRouter = Router();
+export const buyerPaymentsRouter = Router();
 
-const sellerPaymentSchema = z.object({
+const buyerPaymentSchema = z.object({
   amount: z.coerce.number().positive('Amount must be greater than 0'),
   accountId: z.coerce.number().int().positive('A business account is required'),
   receivedFrom: z.string().trim().optional().or(z.literal('')),
@@ -16,13 +16,13 @@ const sellerPaymentSchema = z.object({
   date: z.coerce.date().optional(),
 });
 
-// GET /sellers/:id/payments
-sellerPaymentsRouter.get(
-  '/sellers/:id/payments',
+// GET /buyers/:id/payments
+buyerPaymentsRouter.get(
+  '/buyers/:id/payments',
   asyncHandler(async (req, res) => {
-    const sellerId = Number(req.params.id);
-    const payments = await prisma.sellerPayment.findMany({
-      where: { sellerId },
+    const buyerId = Number(req.params.id);
+    const payments = await prisma.buyerPayment.findMany({
+      where: { buyerId },
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
       include: { account: { select: { id: true, name: true } } },
     });
@@ -30,21 +30,21 @@ sellerPaymentsRouter.get(
   }),
 );
 
-// POST /sellers/:id/payments  (multipart: photo optional)
-sellerPaymentsRouter.post(
-  '/sellers/:id/payments',
+// POST /buyers/:id/payments  (multipart: photo optional)
+buyerPaymentsRouter.post(
+  '/buyers/:id/payments',
   upload.single('photo'),
   asyncHandler(async (req, res) => {
-    const sellerId = Number(req.params.id);
-    const seller = await prisma.seller.findUnique({ where: { id: sellerId } });
-    if (!seller) {
+    const buyerId = Number(req.params.id);
+    const buyer = await prisma.buyer.findUnique({ where: { id: buyerId } });
+    if (!buyer) {
       if (req.file) deletePhoto(req.file.filename);
-      throw new HttpError(404, 'Seller not found');
+      throw new HttpError(404, 'Buyer not found');
     }
 
     let data;
     try {
-      data = sellerPaymentSchema.parse(req.body);
+      data = buyerPaymentSchema.parse(req.body);
     } catch (e) {
       if (req.file) deletePhoto(req.file.filename);
       throw e;
@@ -60,9 +60,9 @@ sellerPaymentsRouter.post(
     const photoPath = req.file ? `/uploads/${req.file.filename}` : null;
 
     const payment = await prisma.$transaction(async (tx) => {
-      const created = await tx.sellerPayment.create({
+      const created = await tx.buyerPayment.create({
         data: {
-          sellerId,
+          buyerId,
           accountId: data.accountId,
           date,
           amount: data.amount,
@@ -71,10 +71,10 @@ sellerPaymentsRouter.post(
           photoPath,
         },
       });
-      // Seller side: they owe us less.
-      await tx.sellerLedgerEntry.create({
+      // Buyer side: they owe us less.
+      await tx.buyerLedgerEntry.create({
         data: {
-          sellerId,
+          buyerId,
           date,
           type: 'CREDIT',
           amount: data.amount,
@@ -89,11 +89,11 @@ sellerPaymentsRouter.post(
           date,
           type: 'DEPOSIT',
           amount: data.amount,
-          description: `Payment from ${seller.name}`,
-          sellerPaymentId: created.id,
+          description: `Payment from ${buyer.name}`,
+          buyerPaymentId: created.id,
         },
       });
-      await recomputeSellerBalance(tx, sellerId);
+      await recomputeBuyerBalance(tx, buyerId);
       await recomputeAccountBalance(tx, data.accountId);
       return created;
     });
@@ -102,19 +102,19 @@ sellerPaymentsRouter.post(
   }),
 );
 
-// DELETE /seller-payments/:id
-sellerPaymentsRouter.delete(
-  '/seller-payments/:id',
+// DELETE /buyer-payments/:id
+buyerPaymentsRouter.delete(
+  '/buyer-payments/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const payment = await prisma.sellerPayment.findUnique({ where: { id } });
+    const payment = await prisma.buyerPayment.findUnique({ where: { id } });
     if (!payment) throw new HttpError(404, 'Payment not found');
 
     await prisma.$transaction(async (tx) => {
-      await tx.sellerLedgerEntry.deleteMany({ where: { paymentId: id } });
-      await tx.accountEntry.deleteMany({ where: { sellerPaymentId: id } });
-      await tx.sellerPayment.delete({ where: { id } });
-      await recomputeSellerBalance(tx, payment.sellerId);
+      await tx.buyerLedgerEntry.deleteMany({ where: { paymentId: id } });
+      await tx.accountEntry.deleteMany({ where: { buyerPaymentId: id } });
+      await tx.buyerPayment.delete({ where: { id } });
+      await recomputeBuyerBalance(tx, payment.buyerId);
       if (payment.accountId != null) await recomputeAccountBalance(tx, payment.accountId);
     });
     deletePhoto(payment.photoPath);

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Shared upload pipeline for payment photos (customer + seller payments).
+// Shared upload pipeline for payment photos (customer + buyer payments).
 export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 

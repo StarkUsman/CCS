@@ -4,16 +4,16 @@ import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { round } from '../lib/calc.js';
 
-export const sellersRouter = Router();
+export const buyersRouter = Router();
 
-const sellerSchema = z.object({
+const buyerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   phone: z.string().trim().optional().or(z.literal('')),
   address: z.string().trim().optional().or(z.literal('')),
 });
 
-// GET /sellers?search=&page=&pageSize=
-sellersRouter.get(
+// GET /buyers?search=&page=&pageSize=
+buyersRouter.get(
   '/',
   asyncHandler(async (req, res) => {
     const search = (req.query.search as string)?.trim() ?? '';
@@ -31,8 +31,8 @@ sellersRouter.get(
       : {};
 
     const [total, items] = await Promise.all([
-      prisma.seller.count({ where }),
-      prisma.seller.findMany({
+      prisma.buyer.count({ where }),
+      prisma.buyer.findMany({
         where,
         orderBy: { name: 'asc' },
         skip: (page - 1) * pageSize,
@@ -44,26 +44,26 @@ sellersRouter.get(
   }),
 );
 
-sellersRouter.get(
+buyersRouter.get(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const seller = await prisma.seller.findUnique({ where: { id } });
-    if (!seller) throw new HttpError(404, 'Seller not found');
-    res.json(seller);
+    const buyer = await prisma.buyer.findUnique({ where: { id } });
+    if (!buyer) throw new HttpError(404, 'Buyer not found');
+    res.json(buyer);
   }),
 );
 
-// GET /sellers/:id/ledger — entries oldest→newest with running balance (+ = owes us)
-sellersRouter.get(
+// GET /buyers/:id/ledger — entries oldest→newest with running balance (+ = owes us)
+buyersRouter.get(
   '/:id/ledger',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const seller = await prisma.seller.findUnique({ where: { id } });
-    if (!seller) throw new HttpError(404, 'Seller not found');
+    const buyer = await prisma.buyer.findUnique({ where: { id } });
+    if (!buyer) throw new HttpError(404, 'Buyer not found');
 
-    const entries = await prisma.sellerLedgerEntry.findMany({
-      where: { sellerId: id },
+    const entries = await prisma.buyerLedgerEntry.findMany({
+      where: { buyerId: id },
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
       include: {
         payment: { include: { account: { select: { id: true, name: true } } } },
@@ -84,49 +84,49 @@ sellersRouter.get(
       };
     });
 
-    res.json({ seller, entries: rows });
+    res.json({ buyer, entries: rows });
   }),
 );
 
-sellersRouter.post(
+buyersRouter.post(
   '/',
   asyncHandler(async (req, res) => {
-    const data = sellerSchema.parse(req.body);
-    const seller = await prisma.seller.create({
+    const data = buyerSchema.parse(req.body);
+    const buyer = await prisma.buyer.create({
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
     });
-    res.status(201).json(seller);
+    res.status(201).json(buyer);
   }),
 );
 
-sellersRouter.put(
+buyersRouter.put(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const data = sellerSchema.parse(req.body);
-    const seller = await prisma.seller.update({
+    const data = buyerSchema.parse(req.body);
+    const buyer = await prisma.buyer.update({
       where: { id },
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
     });
-    res.json(seller);
+    res.json(buyer);
   }),
 );
 
-sellersRouter.delete(
+buyersRouter.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
     const [payments, ledgerEntries] = await Promise.all([
-      prisma.sellerPayment.count({ where: { sellerId: id } }),
-      prisma.sellerLedgerEntry.count({ where: { sellerId: id } }),
+      prisma.buyerPayment.count({ where: { buyerId: id } }),
+      prisma.buyerLedgerEntry.count({ where: { buyerId: id } }),
     ]);
     if (payments > 0 || ledgerEntries > 0) {
       throw new HttpError(
         409,
-        'Cannot delete a seller with payments or ledger history. Their ledger must be preserved.',
+        'Cannot delete a buyer with payments or ledger history. Their ledger must be preserved.',
       );
     }
-    await prisma.seller.delete({ where: { id } });
+    await prisma.buyer.delete({ where: { id } });
     res.json({ ok: true });
   }),
 );

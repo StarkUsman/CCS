@@ -12,23 +12,23 @@ import { PageLoader, Spinner } from '@/components/ui/Spinner';
 import { Pagination } from '@/components/ui/Pagination';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { SellerPaymentDialog } from '@/components/SellerPaymentDialog';
-import type { Seller, Paginated } from '@/types';
+import { BuyerPaymentDialog } from '@/components/BuyerPaymentDialog';
+import type { Buyer, Paginated } from '@/types';
 
 function BalanceCell({ balance }: { balance: number }) {
   const { t } = useTranslation();
   if (Math.abs(balance) < 0.005)
-    return <span className="text-gray-500">{money(0)} · {t('sellers.settled')}</span>;
+    return <span className="text-gray-500">{money(0)} · {t('buyers.settled')}</span>;
   const owesUs = balance > 0;
   return (
     <span className={owesUs ? 'text-red-600' : 'text-brand-700'}>
       {money(Math.abs(balance))}{' '}
-      <span className="text-xs">· {owesUs ? t('sellers.owes') : t('sellers.advance')}</span>
+      <span className="text-xs">· {owesUs ? t('buyers.owes') : t('buyers.advance')}</span>
     </span>
   );
 }
 
-export function Sellers() {
+export function Buyers() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
@@ -38,24 +38,24 @@ export function Sellers() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Seller | null>(null);
+  const [editing, setEditing] = useState<Buyer | null>(null);
   const [form, setForm] = useState({ name: '', phone: '', address: '' });
-  const [payFor, setPayFor] = useState<Seller | null>(null);
+  const [payFor, setPayFor] = useState<Buyer | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['sellers', search, page],
+    queryKey: ['buyers', search, page],
     queryFn: async () =>
-      (await api.get<Paginated<Seller>>('/sellers', { params: { search, page } })).data,
+      (await api.get<Paginated<Buyer>>('/buyers', { params: { search, page } })).data,
     placeholderData: keepPreviousData,
   });
 
   const save = useMutation({
     mutationFn: async () => {
-      if (editing) return api.put(`/sellers/${editing.id}`, form);
-      return api.post('/sellers', form);
+      if (editing) return api.put(`/buyers/${editing.id}`, form);
+      return api.post('/buyers', form);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['sellers'] });
+      qc.invalidateQueries({ queryKey: ['buyers'] });
       toast.success(t('common.save'));
       setOpen(false);
     },
@@ -63,9 +63,9 @@ export function Sellers() {
   });
 
   const del = useMutation({
-    mutationFn: (id: number) => api.delete(`/sellers/${id}`),
+    mutationFn: (id: number) => api.delete(`/buyers/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['sellers'] });
+      qc.invalidateQueries({ queryKey: ['buyers'] });
       toast.success(t('common.delete'));
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -76,20 +76,20 @@ export function Sellers() {
     setForm({ name: '', phone: '', address: '' });
     setOpen(true);
   };
-  const openEdit = (s: Seller) => {
-    setEditing(s);
-    setForm({ name: s.name, phone: s.phone ?? '', address: s.address ?? '' });
+  const openEdit = (b: Buyer) => {
+    setEditing(b);
+    setForm({ name: b.name, phone: b.phone ?? '', address: b.address ?? '' });
     setOpen(true);
   };
-  const onDelete = async (s: Seller) => {
-    if (await confirm(t('sellers.deleteConfirm'))) del.mutate(s.id);
+  const onDelete = async (b: Buyer) => {
+    if (await confirm(t('buyers.deleteConfirm'))) del.mutate(b.id);
   };
 
   return (
     <div>
-      <PageHeader title={t('sellers.title')}>
+      <PageHeader title={t('buyers.title')}>
         <Button onClick={openNew}>
-          <Plus size={16} /> {t('sellers.add')}
+          <Plus size={16} /> {t('buyers.add')}
         </Button>
       </PageHeader>
 
@@ -101,7 +101,7 @@ export function Sellers() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder={t('sellers.searchPlaceholder')}
+          placeholder={t('buyers.searchPlaceholder')}
           className="w-full text-sm focus:outline-none"
         />
       </div>
@@ -114,10 +114,10 @@ export function Sellers() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
-                  <th className="px-4 py-2 text-start">{t('sellers.name')}</th>
-                  <th className="px-4 py-2 text-start">{t('sellers.phone')}</th>
-                  <th className="px-4 py-2 text-start">{t('sellers.address')}</th>
-                  <th className="px-4 py-2 text-start">{t('sellers.balance')}</th>
+                  <th className="px-4 py-2 text-start">{t('buyers.name')}</th>
+                  <th className="px-4 py-2 text-start">{t('buyers.phone')}</th>
+                  <th className="px-4 py-2 text-start">{t('buyers.address')}</th>
+                  <th className="px-4 py-2 text-start">{t('buyers.balance')}</th>
                   <th className="px-4 py-2 text-end">{t('common.actions')}</th>
                 </tr>
               </thead>
@@ -129,30 +129,30 @@ export function Sellers() {
                     </td>
                   </tr>
                 )}
-                {data?.items.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-4 py-2 font-medium">{s.name}</td>
-                    <td className="px-4 py-2">{s.phone || '—'}</td>
-                    <td className="px-4 py-2">{s.address || '—'}</td>
+                {data?.items.map((b) => (
+                  <tr key={b.id}>
+                    <td className="px-4 py-2 font-medium">{b.name}</td>
+                    <td className="px-4 py-2">{b.phone || '—'}</td>
+                    <td className="px-4 py-2">{b.address || '—'}</td>
                     <td className="px-4 py-2">
-                      <BalanceCell balance={s.balance} />
+                      <BalanceCell balance={b.balance} />
                     </td>
                     <td className="px-4 py-2">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate(`/sellers/${s.id}/ledger`)}
+                          onClick={() => navigate(`/buyers/${b.id}/ledger`)}
                         >
-                          <BookOpen size={14} /> {t('sellers.ledger')}
+                          <BookOpen size={14} /> {t('buyers.ledger')}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setPayFor(s)}>
-                          <Wallet size={14} /> {t('sellers.addPayment')}
+                        <Button variant="outline" size="sm" onClick={() => setPayFor(b)}>
+                          <Wallet size={14} /> {t('buyers.addPayment')}
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
+                        <Button variant="ghost" size="sm" onClick={() => openEdit(b)}>
                           <Pencil size={15} />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => onDelete(s)}>
+                        <Button variant="ghost" size="sm" onClick={() => onDelete(b)}>
                           <Trash2 size={15} className="text-red-600" />
                         </Button>
                       </div>
@@ -173,7 +173,7 @@ export function Sellers() {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? t('sellers.edit') : t('sellers.add')}
+        title={editing ? t('buyers.edit') : t('buyers.add')}
       >
         <form
           onSubmit={(e) => {
@@ -182,7 +182,7 @@ export function Sellers() {
           }}
           className="space-y-4"
         >
-          <Field label={t('sellers.name')}>
+          <Field label={t('buyers.name')}>
             <Input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -190,10 +190,10 @@ export function Sellers() {
               required
             />
           </Field>
-          <Field label={t('sellers.phone')}>
+          <Field label={t('buyers.phone')}>
             <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </Field>
-          <Field label={t('sellers.address')}>
+          <Field label={t('buyers.address')}>
             <Input
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -210,7 +210,7 @@ export function Sellers() {
         </form>
       </Modal>
 
-      <SellerPaymentDialog seller={payFor} onClose={() => setPayFor(null)} />
+      <BuyerPaymentDialog buyer={payFor} onClose={() => setPayFor(null)} />
     </div>
   );
 }

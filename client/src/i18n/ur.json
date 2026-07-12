@@ -4,7 +4,7 @@
     "dashboard": "ڈیش بورڈ",
     "crops": "فصلیں",
     "customers": "گاہک",
-    "sellers": "بیوپاری",
+    "buyers": "بیوپاری",
     "accounts": "اکاؤنٹس",
     "purchases": "خریداری",
     "inventory": "انوینٹری",
@@ -76,7 +76,7 @@
     "deleteConfirm": "کیا یہ گاہک حذف کریں؟",
     "searchPlaceholder": "نام یا فون تلاش کریں…"
   },
-  "sellers": {
+  "buyers": {
     "title": "بیوپاری",
     "name": "نام",
     "phone": "فون",
@@ -96,7 +96,7 @@
     "searchPlaceholder": "نام یا فون تلاش کریں…",
     "empty": "ابھی کوئی کھاتہ اندراج نہیں۔ ادائیگیاں (اور آئندہ فروختیں) یہاں ظاہر ہوں گی۔"
   },
-  "sellerPayment": {
+  "buyerPayment": {
     "title": "ادائیگی شامل کریں",
     "for": "{{name}} سے ادائیگی",
     "amount": "رقم",

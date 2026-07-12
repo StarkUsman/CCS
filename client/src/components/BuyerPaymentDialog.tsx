@@ -9,13 +9,13 @@ import { Button } from './ui/Button';
 import { Field, Input, Select, Textarea } from './ui/Input';
 import { Spinner } from './ui/Spinner';
 import { useToast } from './ui/Toast';
-import type { Account, Seller } from '@/types';
+import type { Account, Buyer } from '@/types';
 
-export function SellerPaymentDialog({
-  seller,
+export function BuyerPaymentDialog({
+  buyer,
   onClose,
 }: {
-  seller: Seller | null;
+  buyer: Buyer | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export function SellerPaymentDialog({
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
     queryFn: async () => (await api.get<Account[]>('/accounts')).data,
-    enabled: !!seller,
+    enabled: !!buyer,
   });
 
   const reset = () => {
@@ -50,11 +50,11 @@ export function SellerPaymentDialog({
       fd.append('receivedFrom', receivedFrom);
       fd.append('description', description);
       if (photo) fd.append('photo', photo);
-      return api.post(`/sellers/${seller!.id}/payments`, fd);
+      return api.post(`/buyers/${buyer!.id}/payments`, fd);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['sellers'] });
-      qc.invalidateQueries({ queryKey: ['seller-ledger', seller!.id] });
+      qc.invalidateQueries({ queryKey: ['buyers'] });
+      qc.invalidateQueries({ queryKey: ['buyer-ledger', buyer!.id] });
       qc.invalidateQueries({ queryKey: ['accounts'] });
       qc.invalidateQueries({ queryKey: ['dashboard'] });
       toast.success(t('common.save'));
@@ -68,9 +68,9 @@ export function SellerPaymentDialog({
 
   return (
     <Modal
-      open={!!seller}
+      open={!!buyer}
       onClose={onClose}
-      title={seller ? t('sellerPayment.for', { name: seller.name }) : t('sellerPayment.title')}
+      title={buyer ? t('buyerPayment.for', { name: buyer.name }) : t('buyerPayment.title')}
     >
       <form
         onSubmit={(e) => {
@@ -79,7 +79,7 @@ export function SellerPaymentDialog({
         }}
         className="space-y-4"
       >
-        <Field label={t('sellerPayment.amount')}>
+        <Field label={t('buyerPayment.amount')}>
           <Input
             type="number"
             step="0.01"
@@ -90,10 +90,10 @@ export function SellerPaymentDialog({
             required
           />
         </Field>
-        <Field label={t('sellerPayment.account')}>
+        <Field label={t('buyerPayment.account')}>
           {hasAccounts ? (
             <Select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-              <option value="">{t('sellerPayment.selectAccount')}</option>
+              <option value="">{t('buyerPayment.selectAccount')}</option>
               {accounts?.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({money(a.balance)})
@@ -103,17 +103,17 @@ export function SellerPaymentDialog({
           ) : (
             <div className="flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-              <span>{t('sellerPayment.noAccounts')}</span>
+              <span>{t('buyerPayment.noAccounts')}</span>
             </div>
           )}
         </Field>
-        <Field label={t('sellerPayment.receivedFrom')}>
+        <Field label={t('buyerPayment.receivedFrom')}>
           <Input value={receivedFrom} onChange={(e) => setReceivedFrom(e.target.value)} />
         </Field>
-        <Field label={t('sellerPayment.description')}>
+        <Field label={t('buyerPayment.description')}>
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <Field label={t('sellerPayment.photo')}>
+        <Field label={t('buyerPayment.photo')}>
           <Input
             type="file"
             accept="image/*"

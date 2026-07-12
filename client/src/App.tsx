@@ -10,8 +10,8 @@ import { Purchases } from './pages/Purchases';
 import { Ledger } from './pages/Ledger';
 import { Accounts } from './pages/Accounts';
 import { AccountLedger } from './pages/AccountLedger';
-import { Sellers } from './pages/Sellers';
-import { SellerLedger } from './pages/SellerLedger';
+import { Buyers } from './pages/Buyers';
+import { BuyerLedger } from './pages/BuyerLedger';
 import { Inventory } from './pages/Inventory';
 import { InventoryHistory } from './pages/InventoryHistory';
 import { SettingsPage } from './pages/SettingsPage';
@@ -61,8 +61,8 @@ export default function App() {
           <Route path="/customers/:id/ledger" element={<Ledger />} />
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/accounts/:id/ledger" element={<AccountLedger />} />
-          <Route path="/sellers" element={<Sellers />} />
-          <Route path="/sellers/:id/ledger" element={<SellerLedger />} />
+          <Route path="/buyers" element={<Buyers />} />
+          <Route path="/buyers/:id/ledger" element={<BuyerLedger />} />
           <Route path="/crops" element={<Crops />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/inventory/:cropId" element={<InventoryHistory />} />
