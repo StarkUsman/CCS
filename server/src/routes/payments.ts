@@ -5,8 +5,12 @@ import { asyncHandler, HttpError } from '../lib/http.js';
 import { recomputeBalance } from '../services/ledger.js';
 import { recomputeAccountBalance } from '../services/account.js';
 import { upload, deletePhoto, UPLOADS_DIR } from '../lib/uploads.js';
+import { perm } from '../middleware/auth.js';
 
 export const paymentsRouter = Router();
+
+// Customer payments belong to the "customers" module (gate by verb).
+paymentsRouter.use(perm('customers'));
 
 // Re-exported for index.ts (serves /uploads behind auth).
 export { UPLOADS_DIR };

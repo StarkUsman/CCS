@@ -221,6 +221,31 @@ model LedgerEntry {
   @@index([date])
 }
 
+// Application users. Auth = username + PIN. Role drives the editable permission matrix.
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  name      String?
+  pinHash   String
+  role      String   @default("VIEWER") // "ADMIN" | "OPERATOR" | "VIEWER"
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Editable per-role, per-module permission flags. ADMIN is implicit-all (never stored here).
+model RolePermission {
+  id        Int     @id @default(autoincrement())
+  role      String // "OPERATOR" | "VIEWER"
+  module    String // "customers" | "purchases" | "buyers" | "sales" | "accounts" | "crops" | "inventory"
+  canView   Boolean @default(false)
+  canCreate Boolean @default(false)
+  canUpdate Boolean @default(false)
+  canDelete Boolean @default(false)
+
+  @@unique([role, module])
+}
+
 // Singleton configuration row (id is always 1)
 model Settings {
   id              Int      @id @default(1)

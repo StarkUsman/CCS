@@ -12,6 +12,7 @@ export function Login() {
   const { t } = useTranslation();
   const { login, isAuthed } = useAuth();
   const navigate = useNavigate();
+  const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ export function Login() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await api.post<{ token: string }>('/auth/login', { pin });
+      const { data } = await api.post<{ token: string }>('/auth/login', { username, pin });
       login(data.token);
       navigate('/', { replace: true });
     } catch (err) {
@@ -50,19 +51,32 @@ export function Login() {
         </div>
 
         <label className="mb-1 block text-sm font-medium text-gray-700">
+          {t('login.username')}
+        </label>
+        <Input
+          type="text"
+          autoFocus
+          autoCapitalize="none"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="mb-4"
+        />
+
+        <label className="mb-1 block text-sm font-medium text-gray-700">
           {t('login.pin')}
         </label>
         <Input
           type="password"
           inputMode="numeric"
-          autoFocus
+          autoComplete="current-password"
           value={pin}
           onChange={(e) => setPin(e.target.value)}
           className="text-center text-lg tracking-widest"
         />
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
-        <Button type="submit" disabled={loading || !pin} className="mt-5 w-full">
+        <Button type="submit" disabled={loading || !pin || !username} className="mt-5 w-full">
           {loading ? <Spinner /> : t('login.submit')}
         </Button>
       </form>

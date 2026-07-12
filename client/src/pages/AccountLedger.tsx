@@ -10,6 +10,7 @@ import { PageLoader } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { AccountTxnDialog } from '@/components/AccountTxnDialog';
+import { useAuth } from '@/auth';
 import type { Account, AccountEntryType, AccountLedgerResponse } from '@/types';
 
 export function AccountLedger() {
@@ -20,6 +21,7 @@ export function AccountLedger() {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useAuth();
 
   const [txnAccount, setTxnAccount] = useState<Account | null>(null);
   const [txnType, setTxnType] = useState<AccountEntryType>('DEPOSIT');
@@ -59,12 +61,16 @@ export function AccountLedger() {
         <Button variant="outline" onClick={() => navigate('/accounts')}>
           <ArrowLeft size={16} /> {t('common.back')}
         </Button>
-        <Button variant="outline" onClick={() => openTxn('DEPOSIT')}>
-          <ArrowDownToLine size={16} /> {t('accounts.addBalance')}
-        </Button>
-        <Button variant="outline" onClick={() => openTxn('WITHDRAWAL')}>
-          <ArrowUpFromLine size={16} /> {t('accounts.withdraw')}
-        </Button>
+        {can('accounts', 'create') && (
+          <>
+            <Button variant="outline" onClick={() => openTxn('DEPOSIT')}>
+              <ArrowDownToLine size={16} /> {t('accounts.addBalance')}
+            </Button>
+            <Button variant="outline" onClick={() => openTxn('WITHDRAWAL')}>
+              <ArrowUpFromLine size={16} /> {t('accounts.withdraw')}
+            </Button>
+          </>
+        )}
       </PageHeader>
 
       <div className="mb-4 flex flex-wrap items-center gap-4">
@@ -119,7 +125,7 @@ export function AccountLedger() {
                 <td className="px-4 py-2 text-end font-medium">{money(e.balance)}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
-                    {e.paymentId == null && (
+                    {e.paymentId == null && can('accounts', 'delete') && (
                       <Button variant="ghost" size="sm" onClick={() => onDeleteEntry(e.id)}>
                         <Trash2 size={15} className="text-red-600" />
                       </Button>

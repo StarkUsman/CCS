@@ -9,6 +9,8 @@
     "accounts": "Accounts",
     "purchases": "Purchases",
     "inventory": "Inventory",
+    "users": "Users",
+    "permissions": "Permissions",
     "settings": "Settings",
     "logout": "Log out"
   },
@@ -31,11 +33,13 @@
     "none": "None",
     "noData": "No records found",
     "confirmDelete": "Are you sure you want to delete this?",
-    "required": "This field is required"
+    "required": "This field is required",
+    "noPermission": "You do not have permission to perform this action"
   },
   "login": {
     "title": "Enter PIN",
-    "subtitle": "Enter you 4-digit PIN to unlock the app",
+    "subtitle": "Sign in to unlock the app",
+    "username": "Username",
     "pin": "PIN",
     "submit": "Unlock",
     "error": "Incorrect PIN"
@@ -258,5 +262,38 @@
     "title": "Purchase Receipt",
     "no": "Receipt No",
     "date": "Date"
+  },
+  "users": {
+    "title": "Users",
+    "username": "Username",
+    "name": "Full Name",
+    "role": "Role",
+    "pin": "PIN",
+    "resetPin": "Reset PIN",
+    "resetPinHint": "Leave blank to keep current PIN",
+    "active": "Active",
+    "activeYes": "Active",
+    "activeNo": "Disabled",
+    "activeAccount": "Account is active",
+    "you": "you",
+    "add": "Add User",
+    "edit": "Edit User",
+    "deleteConfirm": "Delete user \"{{name}}\"? This cannot be undone.",
+    "roleAdmin": "Admin",
+    "roleOperator": "Operator",
+    "roleViewer": "Viewer"
+  },
+  "permissions": {
+    "title": "Role Permissions",
+    "module": "Module",
+    "view": "View",
+    "create": "Create",
+    "update": "Update",
+    "delete": "Delete",
+    "save": "Save Permissions",
+    "saved": "Permissions saved",
+    "adminNote": "Admins always have full access. Edit what Operators and Viewers can do below.",
+    "operator": "Operator",
+    "viewer": "Viewer"
   }
 }

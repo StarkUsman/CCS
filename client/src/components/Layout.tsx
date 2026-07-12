@@ -10,30 +10,52 @@ import {
   Landmark,
   Boxes,
   Settings as SettingsIcon,
+  UserCog,
+  ShieldCheck,
   LogOut,
   Languages,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/auth';
 import { setLanguage } from '@/i18n';
+import type { PermissionModule } from '@/types';
 import { Button } from './ui/Button';
 
-const nav = [
+// `module` gates visibility by the caller's view permission; `admin` items show only to admins.
+// Items with neither are always visible to any signed-in user.
+type NavItem = {
+  to: string;
+  key: string;
+  icon: React.ElementType;
+  end?: boolean;
+  module?: PermissionModule;
+  admin?: boolean;
+};
+
+const nav: NavItem[] = [
   { to: '/', key: 'nav.dashboard', icon: LayoutDashboard, end: true },
-  { to: '/purchases', key: 'nav.purchases', icon: ShoppingCart },
-  { to: '/customers', key: 'nav.customers', icon: Users },
-  { to: '/buyers', key: 'nav.buyers', icon: Store },
-  { to: '/sales', key: 'nav.sales', icon: TrendingUp },
-  { to: '/accounts', key: 'nav.accounts', icon: Landmark },
-  { to: '/crops', key: 'nav.crops', icon: Wheat },
-  { to: '/inventory', key: 'nav.inventory', icon: Boxes },
+  { to: '/purchases', key: 'nav.purchases', icon: ShoppingCart, module: 'purchases' },
+  { to: '/customers', key: 'nav.customers', icon: Users, module: 'customers' },
+  { to: '/buyers', key: 'nav.buyers', icon: Store, module: 'buyers' },
+  { to: '/sales', key: 'nav.sales', icon: TrendingUp, module: 'sales' },
+  { to: '/accounts', key: 'nav.accounts', icon: Landmark, module: 'accounts' },
+  { to: '/crops', key: 'nav.crops', icon: Wheat, module: 'crops' },
+  { to: '/inventory', key: 'nav.inventory', icon: Boxes, module: 'inventory' },
+  { to: '/users', key: 'nav.users', icon: UserCog, admin: true },
+  { to: '/permissions', key: 'nav.permissions', icon: ShieldCheck, admin: true },
   { to: '/settings', key: 'nav.settings', icon: SettingsIcon },
 ];
 
 export function Layout() {
   const { t, i18n } = useTranslation();
-  const { logout } = useAuth();
+  const { logout, isAdmin, can } = useAuth();
   const navigate = useNavigate();
+
+  const visibleNav = nav.filter((item) => {
+    if (item.admin) return isAdmin;
+    if (item.module) return can(item.module, 'view');
+    return true;
+  });
 
   const toggleLang = () => setLanguage(i18n.language === 'ur' ? 'en' : 'ur');
   const onLogout = () => {
@@ -46,7 +68,7 @@ export function Layout() {
       <aside className="no-print flex w-56 flex-col bg-brand-700 text-white">
         <div className="px-5 py-4 text-lg font-bold">{t('app.title')}</div>
         <nav className="flex-1 space-y-1 px-2">
-          {nav.map((item) => (
+          {visibleNav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

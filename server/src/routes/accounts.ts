@@ -4,8 +4,12 @@ import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { round } from '../lib/calc.js';
 import { recomputeAccountBalance } from '../services/account.js';
+import { perm } from '../middleware/auth.js';
 
 export const accountsRouter = Router();
+
+// All routes in this file are the "accounts" module (gate by verb).
+accountsRouter.use(perm('accounts'));
 
 const accountSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),

@@ -5,8 +5,12 @@ import { asyncHandler, HttpError } from '../lib/http.js';
 import { recomputeBuyerBalance } from '../services/buyer.js';
 import { recomputeAccountBalance } from '../services/account.js';
 import { upload, deletePhoto } from '../lib/uploads.js';
+import { perm } from '../middleware/auth.js';
 
 export const buyerPaymentsRouter = Router();
+
+// Buyer payments belong to the "buyers" module (gate by verb).
+buyerPaymentsRouter.use(perm('buyers'));
 
 const buyerPaymentSchema = z.object({
   amount: z.coerce.number().positive('Amount must be greater than 0'),

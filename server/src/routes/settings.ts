@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler } from '../lib/http.js';
 import { getSettings } from '../lib/settings.js';
+import { requireAdmin } from '../middleware/auth.js';
 
 export const settingsRouter = Router();
 
@@ -32,6 +33,7 @@ const updateSchema = z.object({
 
 settingsRouter.put(
   '/',
+  requireAdmin,
   asyncHandler(async (req, res) => {
     const data = updateSchema.parse(req.body);
     const s = await prisma.settings.update({

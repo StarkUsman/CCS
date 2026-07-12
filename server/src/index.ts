@@ -9,9 +9,10 @@ import multer from 'multer';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 
-import { requireAuth } from './middleware/auth.js';
+import { requireAuth, requireAdmin, perm } from './middleware/auth.js';
 import { HttpError } from './lib/http.js';
 import { authRouter } from './routes/auth.js';
+import { usersRouter } from './routes/users.js';
 import { cropsRouter } from './routes/crops.js';
 import { customersRouter } from './routes/customers.js';
 import { purchasesRouter } from './routes/purchases.js';
@@ -40,18 +41,19 @@ app.use('/api/auth', authRouter);
 // Uploaded payment photos (served behind auth so they aren't public)
 app.use('/uploads', requireAuth, express.static(UPLOADS_DIR));
 
-// Protected API
-app.use('/api/crops', requireAuth, cropsRouter);
-app.use('/api/customers', requireAuth, customersRouter);
-app.use('/api/purchases', requireAuth, purchasesRouter);
-app.use('/api', requireAuth, paymentsRouter); // /api/customers/:id/payments, /api/payments/:id
-app.use('/api', requireAuth, accountsRouter); // /api/accounts, /api/accounts/:id/..., /api/account-entries/:id
-app.use('/api/buyers', requireAuth, buyersRouter);
-app.use('/api', requireAuth, buyerPaymentsRouter); // /api/buyers/:id/payments, /api/buyer-payments/:id
-app.use('/api/sales', requireAuth, salesRouter);
-app.use('/api/inventory', requireAuth, inventoryRouter);
-app.use('/api/settings', requireAuth, settingsRouter);
-app.use('/api/dashboard', requireAuth, dashboardRouter);
+// Protected API — perm(module) gates each verb by the caller's role (GET→view, POST→create, …).
+app.use('/api/crops', requireAuth, perm('crops'), cropsRouter);
+app.use('/api/customers', requireAuth, perm('customers'), customersRouter);
+app.use('/api/purchases', requireAuth, perm('purchases'), purchasesRouter);
+app.use('/api', requireAuth, paymentsRouter); // customers module (gated inside the router)
+app.use('/api', requireAuth, accountsRouter); // accounts module (gated inside the router)
+app.use('/api/buyers', requireAuth, perm('buyers'), buyersRouter);
+app.use('/api', requireAuth, buyerPaymentsRouter); // buyers module (gated inside the router)
+app.use('/api/sales', requireAuth, perm('sales'), salesRouter);
+app.use('/api/inventory', requireAuth, perm('inventory'), inventoryRouter);
+app.use('/api/settings', requireAuth, settingsRouter); // GET open to any authed; PUT gated inside
+app.use('/api/dashboard', requireAuth, dashboardRouter); // any authed user
+app.use('/api/users', requireAuth, requireAdmin, usersRouter);
 
 // Serve the built client in production (single-process deployment)
 const clientDist = path.resolve(__dirname, '../../client/dist');

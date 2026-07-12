@@ -10,6 +10,7 @@ import { PageLoader } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { BuyerPaymentDialog } from '@/components/BuyerPaymentDialog';
+import { useAuth } from '@/auth';
 import type { BuyerLedgerResponse } from '@/types';
 
 export function BuyerLedger() {
@@ -20,6 +21,7 @@ export function BuyerLedger() {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useAuth();
   const [payOpen, setPayOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
@@ -67,9 +69,11 @@ export function BuyerLedger() {
         <Button variant="outline" onClick={() => navigate('/buyers')}>
           <ArrowLeft size={16} /> {t('common.back')}
         </Button>
-        <Button variant="outline" onClick={() => setPayOpen(true)}>
-          <Wallet size={16} /> {t('buyers.addPayment')}
-        </Button>
+        {can('buyers', 'create') && (
+          <Button variant="outline" onClick={() => setPayOpen(true)}>
+            <Wallet size={16} /> {t('buyers.addPayment')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="mb-4 inline-flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-5 py-3 shadow-sm">
@@ -129,7 +133,7 @@ export function BuyerLedger() {
                         <ImageIcon size={15} />
                       </Button>
                     )}
-                    {e.payment && (
+                    {e.payment && can('buyers', 'delete') && (
                       <Button
                         variant="ghost"
                         size="sm"

@@ -13,6 +13,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { BuyerPaymentDialog } from '@/components/BuyerPaymentDialog';
+import { useAuth } from '@/auth';
 import type { Buyer, Paginated } from '@/types';
 
 function BalanceCell({ balance }: { balance: number }) {
@@ -34,6 +35,7 @@ export function Buyers() {
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
+  const { can } = useAuth();
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -88,9 +90,11 @@ export function Buyers() {
   return (
     <div>
       <PageHeader title={t('buyers.title')}>
-        <Button onClick={openNew}>
-          <Plus size={16} /> {t('buyers.add')}
-        </Button>
+        {can('buyers', 'create') && (
+          <Button onClick={openNew}>
+            <Plus size={16} /> {t('buyers.add')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="mb-3 flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 shadow-sm sm:max-w-sm">
@@ -146,15 +150,21 @@ export function Buyers() {
                         >
                           <BookOpen size={14} /> {t('buyers.ledger')}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setPayFor(b)}>
-                          <Wallet size={14} /> {t('buyers.addPayment')}
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(b)}>
-                          <Pencil size={15} />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => onDelete(b)}>
-                          <Trash2 size={15} className="text-red-600" />
-                        </Button>
+                        {can('buyers', 'create') && (
+                          <Button variant="outline" size="sm" onClick={() => setPayFor(b)}>
+                            <Wallet size={14} /> {t('buyers.addPayment')}
+                          </Button>
+                        )}
+                        {can('buyers', 'update') && (
+                          <Button variant="ghost" size="sm" onClick={() => openEdit(b)}>
+                            <Pencil size={15} />
+                          </Button>
+                        )}
+                        {can('buyers', 'delete') && (
+                          <Button variant="ghost" size="sm" onClick={() => onDelete(b)}>
+                            <Trash2 size={15} className="text-red-600" />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

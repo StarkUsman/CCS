@@ -4,6 +4,55 @@ export interface CropType {
   price: number;
 }
 
+export type Role = 'ADMIN' | 'OPERATOR' | 'VIEWER';
+export type PermissionModule =
+  | 'customers'
+  | 'purchases'
+  | 'buyers'
+  | 'sales'
+  | 'accounts'
+  | 'crops'
+  | 'inventory';
+export type PermissionAction = 'view' | 'create' | 'update' | 'delete';
+
+export interface ModulePermissions {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}
+
+export type PermissionMatrix = Record<string, ModulePermissions>;
+
+export interface CurrentUser {
+  id: number;
+  username: string;
+  name: string | null;
+  role: Role;
+  permissions: PermissionMatrix;
+}
+
+export interface User {
+  id: number;
+  username: string;
+  name: string | null;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// One editable row of the permission matrix (Operator / Viewer).
+export interface RolePermissionRow {
+  id?: number;
+  role: 'OPERATOR' | 'VIEWER';
+  module: PermissionModule;
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}
+
 export interface Customer {
   id: number;
   name: string;

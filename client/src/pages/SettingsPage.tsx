@@ -7,6 +7,7 @@ import { PageHeader, Button } from '@/components/Layout';
 import { Field, Input, Select } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
+import { useAuth } from '@/auth';
 import type { Settings } from '@/types';
 
 export function SettingsPage() {
@@ -14,6 +15,7 @@ export function SettingsPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const settings = useSettings();
+  const { isAdmin } = useAuth();
 
   const [form, setForm] = useState({
     maundKg: '40',
@@ -67,6 +69,7 @@ export function SettingsPage() {
       <PageHeader title={t('settings.title')} />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        {isAdmin && (
         <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold">{t('settings.shop')}</h2>
           <form
@@ -142,6 +145,7 @@ export function SettingsPage() {
             </div>
           </form>
         </div>
+        )}
 
         <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold">{t('settings.security')}</h2>

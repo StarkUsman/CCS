@@ -12,6 +12,7 @@ import { PageLoader, Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { AccountTxnDialog } from '@/components/AccountTxnDialog';
+import { useAuth } from '@/auth';
 import type { Account, AccountEntryType } from '@/types';
 
 export function Accounts() {
@@ -20,6 +21,7 @@ export function Accounts() {
   const toast = useToast();
   const confirm = useConfirm();
   const navigate = useNavigate();
+  const { can } = useAuth();
 
   const [editing, setEditing] = useState<Account | null>(null);
   const [open, setOpen] = useState(false);
@@ -95,9 +97,11 @@ export function Accounts() {
   return (
     <div>
       <PageHeader title={t('accounts.title')}>
-        <Button onClick={openNew}>
-          <Plus size={16} /> {t('accounts.add')}
-        </Button>
+        {can('accounts', 'create') && (
+          <Button onClick={openNew}>
+            <Plus size={16} /> {t('accounts.add')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -131,22 +135,26 @@ export function Accounts() {
                 </td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openTxn(a, 'DEPOSIT')}
-                      title={t('accounts.addBalance')}
-                    >
-                      <ArrowDownToLine size={15} className="text-brand-700" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openTxn(a, 'WITHDRAWAL')}
-                      title={t('accounts.withdraw')}
-                    >
-                      <ArrowUpFromLine size={15} className="text-amber-600" />
-                    </Button>
+                    {can('accounts', 'create') && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openTxn(a, 'DEPOSIT')}
+                          title={t('accounts.addBalance')}
+                        >
+                          <ArrowDownToLine size={15} className="text-brand-700" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openTxn(a, 'WITHDRAWAL')}
+                          title={t('accounts.withdraw')}
+                        >
+                          <ArrowUpFromLine size={15} className="text-amber-600" />
+                        </Button>
+                      </>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -155,12 +163,16 @@ export function Accounts() {
                     >
                       <BookText size={15} />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(a)}>
-                      <Pencil size={15} />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => onDelete(a)}>
-                      <Trash2 size={15} className="text-red-600" />
-                    </Button>
+                    {can('accounts', 'update') && (
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(a)}>
+                        <Pencil size={15} />
+                      </Button>
+                    )}
+                    {can('accounts', 'delete') && (
+                      <Button variant="ghost" size="sm" onClick={() => onDelete(a)}>
+                        <Trash2 size={15} className="text-red-600" />
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>

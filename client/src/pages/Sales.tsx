@@ -11,6 +11,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SaleForm } from '@/components/SaleForm';
+import { useAuth } from '@/auth';
 import type { CropType, Buyer, Paginated, Sale } from '@/types';
 
 export function Sales() {
@@ -18,6 +19,7 @@ export function Sales() {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useAuth();
 
   const [search, setSearch] = useState('');
   const [cropTypeId, setCropTypeId] = useState('');
@@ -75,9 +77,11 @@ export function Sales() {
   return (
     <div>
       <PageHeader title={t('sales.title')}>
-        <Button onClick={openNew}>
-          <Plus size={16} /> {t('sales.add')}
-        </Button>
+        {can('sales', 'create') && (
+          <Button onClick={openNew}>
+            <Plus size={16} /> {t('sales.add')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -149,12 +153,16 @@ export function Sales() {
                     <td className="px-3 py-2 text-end font-semibold">{money(s.netAmount)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
-                          <Pencil size={15} />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => onDelete(s)}>
-                          <Trash2 size={15} className="text-red-600" />
-                        </Button>
+                        {can('sales', 'update') && (
+                          <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
+                            <Pencil size={15} />
+                          </Button>
+                        )}
+                        {can('sales', 'delete') && (
+                          <Button variant="ghost" size="sm" onClick={() => onDelete(s)}>
+                            <Trash2 size={15} className="text-red-600" />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

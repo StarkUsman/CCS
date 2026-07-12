@@ -10,6 +10,7 @@ import { PageLoader } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PaymentDialog } from '@/components/PaymentDialog';
+import { useAuth } from '@/auth';
 import type { LedgerResponse } from '@/types';
 
 export function Ledger() {
@@ -20,6 +21,7 @@ export function Ledger() {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useAuth();
   const [payOpen, setPayOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
@@ -66,9 +68,11 @@ export function Ledger() {
         <Button variant="outline" onClick={() => navigate('/customers')}>
           <ArrowLeft size={16} /> {t('common.back')}
         </Button>
-        <Button variant="outline" onClick={() => setPayOpen(true)}>
-          <Wallet size={16} /> {t('customers.addPayment')}
-        </Button>
+        {can('customers', 'create') && (
+          <Button variant="outline" onClick={() => setPayOpen(true)}>
+            <Wallet size={16} /> {t('customers.addPayment')}
+          </Button>
+        )}
         <Button variant="outline" onClick={() => window.open(`/print/ledger/${customerId}`, '_blank')}>
           <Printer size={16} /> {t('ledger.statement')}
         </Button>
@@ -131,7 +135,7 @@ export function Ledger() {
                         <ImageIcon size={15} />
                       </Button>
                     )}
-                    {e.payment && (
+                    {e.payment && can('customers', 'delete') && (
                       <Button
                         variant="ghost"
                         size="sm"

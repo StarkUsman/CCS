@@ -16,13 +16,23 @@ import { Sales } from './pages/Sales';
 import { Inventory } from './pages/Inventory';
 import { InventoryHistory } from './pages/InventoryHistory';
 import { SettingsPage } from './pages/SettingsPage';
+import { Users } from './pages/Users';
+import { Permissions } from './pages/Permissions';
 import { ReceiptPrint } from './pages/print/ReceiptPrint';
 import { LedgerStatement } from './pages/print/LedgerStatement';
+import { PageLoader } from './components/ui/Spinner';
 
 function Protected({ children }: { children: React.ReactNode }) {
-  const { isAuthed } = useAuth();
+  const { isAuthed, loadingUser } = useAuth();
   if (!isAuthed) return <Navigate to="/login" replace />;
+  if (loadingUser) return <PageLoader />;
   return <SettingsProvider>{children}</SettingsProvider>;
+}
+
+function RequireAdmin({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
+  if (!isAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
 }
 
 export default function App() {
@@ -69,6 +79,22 @@ export default function App() {
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/inventory/:cropId" element={<InventoryHistory />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/users"
+            element={
+              <RequireAdmin>
+                <Users />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/permissions"
+            element={
+              <RequireAdmin>
+                <Permissions />
+              </RequireAdmin>
+            }
+          />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

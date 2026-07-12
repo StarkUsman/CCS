@@ -27,6 +27,35 @@ async function main() {
     console.log('Settings already exist — leaving PIN unchanged.');
   }
 
+  // First admin user. Reuse the existing shared PIN so the current PIN keeps working.
+  const userCount = await prisma.user.count();
+  if (userCount === 0) {
+    const settings = await prisma.settings.findUnique({ where: { id: 1 } });
+    const adminHash = settings?.pinHash ?? pinHash;
+    await prisma.user.create({
+      data: { username: 'admin', name: 'Administrator', pinHash: adminHash, role: 'ADMIN' },
+    });
+    console.log(`Created admin user "admin" (PIN unchanged: ${defaultPin} unless already customized).`);
+  } else {
+    console.log('Users already exist — leaving accounts unchanged.');
+  }
+
+  // Default permission matrix. Operator = view + create everywhere; Viewer = view only.
+  const modules = ['customers', 'purchases', 'buyers', 'sales', 'accounts', 'crops', 'inventory'];
+  for (const module of modules) {
+    await prisma.rolePermission.upsert({
+      where: { role_module: { role: 'OPERATOR', module } },
+      update: {},
+      create: { role: 'OPERATOR', module, canView: true, canCreate: true, canUpdate: false, canDelete: false },
+    });
+    await prisma.rolePermission.upsert({
+      where: { role_module: { role: 'VIEWER', module } },
+      update: {},
+      create: { role: 'VIEWER', module, canView: true, canCreate: false, canUpdate: false, canDelete: false },
+    });
+  }
+  console.log('Seeded default role permissions (Operator, Viewer).');
+
   // Sample crop types
   const crops = [
     { name: 'Wheat', price: 3500 },

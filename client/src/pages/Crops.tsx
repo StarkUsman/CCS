@@ -10,6 +10,7 @@ import { Field, Input } from '@/components/ui/Input';
 import { PageLoader, Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { useAuth } from '@/auth';
 import type { CropType } from '@/types';
 
 export function Crops() {
@@ -17,6 +18,7 @@ export function Crops() {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useAuth();
 
   const [editing, setEditing] = useState<CropType | null>(null);
   const [open, setOpen] = useState(false);
@@ -72,9 +74,11 @@ export function Crops() {
   return (
     <div>
       <PageHeader title={t('crops.title')}>
-        <Button onClick={openNew}>
-          <Plus size={16} /> {t('crops.add')}
-        </Button>
+        {can('crops', 'create') && (
+          <Button onClick={openNew}>
+            <Plus size={16} /> {t('crops.add')}
+          </Button>
+        )}
       </PageHeader>
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -100,12 +104,16 @@ export function Crops() {
                 <td className="px-4 py-2 text-end">{money(c.price)}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(c)}>
-                      <Pencil size={15} />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => onDelete(c)}>
-                      <Trash2 size={15} className="text-red-600" />
-                    </Button>
+                    {can('crops', 'update') && (
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(c)}>
+                        <Pencil size={15} />
+                      </Button>
+                    )}
+                    {can('crops', 'delete') && (
+                      <Button variant="ghost" size="sm" onClick={() => onDelete(c)}>
+                        <Trash2 size={15} className="text-red-600" />
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>
