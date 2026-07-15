@@ -6,6 +6,7 @@ import { asyncHandler, HttpError } from '../lib/http.js';
 import { computeSale } from '../lib/calc.js';
 import { getSettings } from '../lib/settings.js';
 import { recomputeBuyerBalance } from '../services/buyer.js';
+import { logAudit } from '../lib/audit.js';
 
 export const salesRouter = Router();
 
@@ -125,6 +126,14 @@ salesRouter.post(
       return created;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Sale',
+      action: 'CREATE',
+      entityId: sale.id,
+      after: sale,
+      summary: `${sale.buyer.name} — ${sale.cropType.name}`,
+    });
     res.status(201).json(sale);
   }),
 );
@@ -156,6 +165,15 @@ salesRouter.put(
       return updated;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Sale',
+      action: 'UPDATE',
+      entityId: id,
+      before: existing,
+      after: sale,
+      summary: `${sale.buyer.name} — ${sale.cropType.name}`,
+    });
     res.json(sale);
   }),
 );
@@ -164,7 +182,7 @@ salesRouter.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const existing = await prisma.sale.findUnique({ where: { id } });
+    const existing = await prisma.sale.findUnique({ where: { id }, include: saleInclude });
     if (!existing) throw new HttpError(404, 'Sale not found');
 
     await prisma.$transaction(async (tx) => {
@@ -173,6 +191,14 @@ salesRouter.delete(
       await recomputeBuyerBalance(tx, existing.buyerId);
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Sale',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: `${existing.buyer.name} — ${existing.cropType.name}`,
+    });
     res.json({ ok: true });
   }),
 );

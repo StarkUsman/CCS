@@ -18,6 +18,7 @@ import { InventoryHistory } from './pages/InventoryHistory';
 import { SettingsPage } from './pages/SettingsPage';
 import { Users } from './pages/Users';
 import { Permissions } from './pages/Permissions';
+import { AuditLog } from './pages/AuditLog';
 import { ReceiptPrint } from './pages/print/ReceiptPrint';
 import { LedgerStatement } from './pages/print/LedgerStatement';
 import { PageLoader } from './components/ui/Spinner';
@@ -92,6 +93,14 @@ export default function App() {
             element={
               <RequireAdmin>
                 <Permissions />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/audit-log"
+            element={
+              <RequireAdmin>
+                <AuditLog />
               </RequireAdmin>
             }
           />

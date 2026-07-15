@@ -5,6 +5,7 @@ import { asyncHandler, HttpError } from '../lib/http.js';
 import { round } from '../lib/calc.js';
 import { recomputeAccountBalance } from '../services/account.js';
 import { perm } from '../middleware/auth.js';
+import { logAudit } from '../lib/audit.js';
 
 export const accountsRouter = Router();
 
@@ -97,6 +98,14 @@ accountsRouter.post(
         balance: data.openingBalance,
       },
     });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Account',
+      action: 'CREATE',
+      entityId: account.id,
+      after: account,
+      summary: account.name,
+    });
     res.status(201).json(account);
   }),
 );
@@ -108,7 +117,7 @@ accountsRouter.put(
     const id = Number(req.params.id);
     const data = accountSchema.parse(req.body);
 
-    const account = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.account.findUnique({ where: { id } });
       if (!existing) throw new HttpError(404, 'Account not found');
       await tx.account.update({
@@ -121,10 +130,20 @@ accountsRouter.put(
         },
       });
       await recomputeAccountBalance(tx, id);
-      return tx.account.findUnique({ where: { id } });
+      const updated = await tx.account.findUnique({ where: { id } });
+      return { existing, updated };
     });
 
-    res.json(account);
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Account',
+      action: 'UPDATE',
+      entityId: id,
+      before: result.existing,
+      after: result.updated,
+      summary: result.updated!.name,
+    });
+    res.json(result.updated);
   }),
 );
 
@@ -133,6 +152,8 @@ accountsRouter.delete(
   '/accounts/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
+    const existing = await prisma.account.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Account not found');
     const [entries, payments, buyerPayments] = await Promise.all([
       prisma.accountEntry.count({ where: { accountId: id } }),
       prisma.payment.count({ where: { accountId: id } }),
@@ -145,6 +166,14 @@ accountsRouter.delete(
       );
     }
     await prisma.account.delete({ where: { id } });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Account',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: existing.name,
+    });
     res.json({ ok: true });
   }),
 );
@@ -174,6 +203,14 @@ accountsRouter.post(
       return created;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'AccountEntry',
+      action: 'CREATE',
+      entityId: entry.id,
+      after: entry,
+      summary: `${entry.type} — ${account.name}`,
+    });
     res.status(201).json(entry);
   }),
 );
@@ -183,7 +220,7 @@ accountsRouter.delete(
   '/account-entries/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const entry = await prisma.accountEntry.findUnique({ where: { id } });
+    const entry = await prisma.accountEntry.findUnique({ where: { id }, include: { account: true } });
     if (!entry) throw new HttpError(404, 'Entry not found');
     if (entry.paymentId != null) {
       throw new HttpError(
@@ -203,6 +240,14 @@ accountsRouter.delete(
       await recomputeAccountBalance(tx, entry.accountId);
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'AccountEntry',
+      action: 'DELETE',
+      entityId: id,
+      before: entry,
+      summary: `${entry.type} — ${entry.account.name}`,
+    });
     res.json({ ok: true });
   }),
 );

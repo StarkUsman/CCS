@@ -24,6 +24,7 @@ import { salesRouter } from './routes/sales.js';
 import { inventoryRouter } from './routes/inventory.js';
 import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
+import { auditLogsRouter } from './routes/auditLogs.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -54,6 +55,7 @@ app.use('/api/inventory', requireAuth, perm('inventory'), inventoryRouter);
 app.use('/api/settings', requireAuth, settingsRouter); // GET open to any authed; PUT gated inside
 app.use('/api/dashboard', requireAuth, dashboardRouter); // any authed user
 app.use('/api/users', requireAuth, requireAdmin, usersRouter);
+app.use('/api/audit-logs', requireAuth, requireAdmin, auditLogsRouter);
 
 // Serve the built client in production (single-process deployment)
 const clientDist = path.resolve(__dirname, '../../client/dist');

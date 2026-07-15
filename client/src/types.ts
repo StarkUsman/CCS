@@ -245,6 +245,21 @@ export interface Paginated<T> {
   totalPages: number;
 }
 
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE';
+
+export interface AuditLogEntry {
+  id: number;
+  action: AuditAction;
+  module: string;
+  entityId: number | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  summary: string | null;
+  userId: number | null;
+  username: string;
+  createdAt: string;
+}
+
 export interface DashboardSummary {
   customerCount: number;
   cropCount: number;

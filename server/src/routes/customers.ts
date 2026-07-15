@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { round } from '../lib/calc.js';
+import { logAudit } from '../lib/audit.js';
 
 export const customersRouter = Router();
 
@@ -97,6 +98,14 @@ customersRouter.post(
     const customer = await prisma.customer.create({
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
     });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Customer',
+      action: 'CREATE',
+      entityId: customer.id,
+      after: customer,
+      summary: customer.name,
+    });
     res.status(201).json(customer);
   }),
 );
@@ -106,9 +115,20 @@ customersRouter.put(
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
     const data = customerSchema.parse(req.body);
+    const existing = await prisma.customer.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Customer not found');
     const customer = await prisma.customer.update({
       where: { id },
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
+    });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Customer',
+      action: 'UPDATE',
+      entityId: id,
+      before: existing,
+      after: customer,
+      summary: customer.name,
     });
     res.json(customer);
   }),
@@ -118,6 +138,8 @@ customersRouter.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
+    const existing = await prisma.customer.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Customer not found');
     const [purchases, payments] = await Promise.all([
       prisma.purchase.count({ where: { customerId: id } }),
       prisma.payment.count({ where: { customerId: id } }),
@@ -129,6 +151,14 @@ customersRouter.delete(
       );
     }
     await prisma.customer.delete({ where: { id } });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Customer',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: existing.name,
+    });
     res.json({ ok: true });
   }),
 );

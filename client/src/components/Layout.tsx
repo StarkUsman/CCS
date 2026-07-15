@@ -12,6 +12,7 @@ import {
   Settings as SettingsIcon,
   UserCog,
   ShieldCheck,
+  History,
   LogOut,
   Languages,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ const nav: NavItem[] = [
   { to: '/inventory', key: 'nav.inventory', icon: Boxes, module: 'inventory' },
   { to: '/users', key: 'nav.users', icon: UserCog, admin: true },
   { to: '/permissions', key: 'nav.permissions', icon: ShieldCheck, admin: true },
+  { to: '/audit-log', key: 'nav.auditLog', icon: History, admin: true },
   { to: '/settings', key: 'nav.settings', icon: SettingsIcon },
 ];
 

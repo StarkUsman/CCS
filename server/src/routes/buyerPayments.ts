@@ -6,6 +6,7 @@ import { recomputeBuyerBalance } from '../services/buyer.js';
 import { recomputeAccountBalance } from '../services/account.js';
 import { upload, deletePhoto } from '../lib/uploads.js';
 import { perm } from '../middleware/auth.js';
+import { logAudit } from '../lib/audit.js';
 
 export const buyerPaymentsRouter = Router();
 
@@ -102,6 +103,14 @@ buyerPaymentsRouter.post(
       return created;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'BuyerPayment',
+      action: 'CREATE',
+      entityId: payment.id,
+      after: payment,
+      summary: `Payment from ${buyer.name}`,
+    });
     res.status(201).json(payment);
   }),
 );
@@ -111,7 +120,7 @@ buyerPaymentsRouter.delete(
   '/buyer-payments/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const payment = await prisma.buyerPayment.findUnique({ where: { id } });
+    const payment = await prisma.buyerPayment.findUnique({ where: { id }, include: { buyer: true } });
     if (!payment) throw new HttpError(404, 'Payment not found');
 
     await prisma.$transaction(async (tx) => {
@@ -123,6 +132,14 @@ buyerPaymentsRouter.delete(
     });
     deletePhoto(payment.photoPath);
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'BuyerPayment',
+      action: 'DELETE',
+      entityId: id,
+      before: payment,
+      summary: `Payment from ${payment.buyer.name}`,
+    });
     res.json({ ok: true });
   }),
 );

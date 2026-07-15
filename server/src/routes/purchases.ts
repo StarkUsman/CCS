@@ -6,6 +6,7 @@ import { asyncHandler, HttpError } from '../lib/http.js';
 import { computePurchase } from '../lib/calc.js';
 import { getSettings } from '../lib/settings.js';
 import { recomputeBalance } from '../services/ledger.js';
+import { logAudit } from '../lib/audit.js';
 
 export const purchasesRouter = Router();
 
@@ -143,6 +144,14 @@ purchasesRouter.post(
       return created;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Purchase',
+      action: 'CREATE',
+      entityId: purchase.id,
+      after: purchase,
+      summary: `${purchase.customer.name} — ${purchase.cropType.name}`,
+    });
     res.status(201).json(purchase);
   }),
 );
@@ -178,6 +187,15 @@ purchasesRouter.put(
       return updated;
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Purchase',
+      action: 'UPDATE',
+      entityId: id,
+      before: existing,
+      after: purchase,
+      summary: `${purchase.customer.name} — ${purchase.cropType.name}`,
+    });
     res.json(purchase);
   }),
 );
@@ -186,7 +204,7 @@ purchasesRouter.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
-    const existing = await prisma.purchase.findUnique({ where: { id } });
+    const existing = await prisma.purchase.findUnique({ where: { id }, include: purchaseInclude });
     if (!existing) throw new HttpError(404, 'Purchase not found');
 
     await prisma.$transaction(async (tx) => {
@@ -195,6 +213,14 @@ purchasesRouter.delete(
       await recomputeBalance(tx, existing.customerId);
     });
 
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Purchase',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: `${existing.customer.name} — ${existing.cropType.name}`,
+    });
     res.json({ ok: true });
   }),
 );

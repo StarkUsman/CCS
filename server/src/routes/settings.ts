@@ -4,6 +4,7 @@ import { prisma } from '../db.js';
 import { asyncHandler } from '../lib/http.js';
 import { getSettings } from '../lib/settings.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { logAudit } from '../lib/audit.js';
 
 export const settingsRouter = Router();
 
@@ -36,6 +37,7 @@ settingsRouter.put(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const data = updateSchema.parse(req.body);
+    const existing = await getSettings();
     const s = await prisma.settings.update({
       where: { id: 1 },
       data: {
@@ -47,6 +49,15 @@ settingsRouter.put(
         shopPhone: data.shopPhone || null,
         defaultLanguage: data.defaultLanguage,
       },
+    });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Settings',
+      action: 'UPDATE',
+      entityId: s.id,
+      before: existing,
+      after: s,
+      summary: s.shopName,
     });
     res.json(publicSettings(s));
   }),

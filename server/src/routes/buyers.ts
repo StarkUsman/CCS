@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { round } from '../lib/calc.js';
+import { logAudit } from '../lib/audit.js';
 
 export const buyersRouter = Router();
 
@@ -95,6 +96,14 @@ buyersRouter.post(
     const buyer = await prisma.buyer.create({
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
     });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Buyer',
+      action: 'CREATE',
+      entityId: buyer.id,
+      after: buyer,
+      summary: buyer.name,
+    });
     res.status(201).json(buyer);
   }),
 );
@@ -104,9 +113,20 @@ buyersRouter.put(
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
     const data = buyerSchema.parse(req.body);
+    const existing = await prisma.buyer.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Buyer not found');
     const buyer = await prisma.buyer.update({
       where: { id },
       data: { name: data.name, phone: data.phone || null, address: data.address || null },
+    });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Buyer',
+      action: 'UPDATE',
+      entityId: id,
+      before: existing,
+      after: buyer,
+      summary: buyer.name,
     });
     res.json(buyer);
   }),
@@ -116,6 +136,8 @@ buyersRouter.delete(
   '/:id',
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
+    const existing = await prisma.buyer.findUnique({ where: { id } });
+    if (!existing) throw new HttpError(404, 'Buyer not found');
     const [payments, ledgerEntries] = await Promise.all([
       prisma.buyerPayment.count({ where: { buyerId: id } }),
       prisma.buyerLedgerEntry.count({ where: { buyerId: id } }),
@@ -127,6 +149,14 @@ buyersRouter.delete(
       );
     }
     await prisma.buyer.delete({ where: { id } });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Buyer',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: existing.name,
+    });
     res.json({ ok: true });
   }),
 );

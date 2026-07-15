@@ -231,6 +231,28 @@ model User {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  auditLogs AuditLog[]
+}
+
+// Records every create/update/delete made through the app, with before/after snapshots.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String // "CREATE" | "UPDATE" | "DELETE"
+  module    String // "Customer" | "Purchase" | "Payment" | "Account" | "AccountEntry" |
+  // "Buyer" | "BuyerPayment" | "Sale" | "CropType" | "User" | "Permissions" | "Settings"
+  entityId  Int? // null only for the bulk "Permissions" save (no single row)
+  before    String? // sanitized snapshot prior to the change (UPDATE/DELETE), JSON-encoded
+  after     String? // sanitized snapshot after the change (CREATE/UPDATE), JSON-encoded
+  summary   String? // short label for quick scanning, e.g. a name
+  userId    Int?
+  username  String // denormalized name||username snapshot, survives user deletion
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([module])
+  @@index([createdAt])
+  @@index([userId])
 }
 
 // Editable per-role, per-module permission flags. ADMIN is implicit-all (never stored here).

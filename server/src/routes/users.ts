@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { MODULES } from '../lib/permissions.js';
+import { logAudit } from '../lib/audit.js';
 
 export const usersRouter = Router();
 
@@ -61,6 +62,9 @@ usersRouter.put(
   '/permissions',
   asyncHandler(async (req, res) => {
     const { permissions } = permsSchema.parse(req.body);
+    const before = await prisma.rolePermission.findMany({
+      where: { role: { in: ['OPERATOR', 'VIEWER'] } },
+    });
     await prisma.$transaction(
       permissions.map((p) =>
         prisma.rolePermission.upsert({
@@ -77,6 +81,14 @@ usersRouter.put(
     );
     const rows = await prisma.rolePermission.findMany({
       where: { role: { in: ['OPERATOR', 'VIEWER'] } },
+    });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'Permissions',
+      action: 'UPDATE',
+      before,
+      after: rows,
+      summary: 'Role permissions updated',
     });
     res.json(rows);
   }),
@@ -108,6 +120,14 @@ usersRouter.post(
     const pinHash = await bcrypt.hash(data.pin, 10);
     const user = await prisma.user.create({
       data: { username: data.username, name: data.name || null, pinHash, role: data.role },
+    });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'User',
+      action: 'CREATE',
+      entityId: user.id,
+      after: user,
+      summary: user.name || user.username,
     });
     res.status(201).json(publicUser(user));
   }),
@@ -144,6 +164,15 @@ usersRouter.put(
     if (data.newPin) patch.pinHash = await bcrypt.hash(data.newPin, 10);
 
     const updated = await prisma.user.update({ where: { id }, data: patch });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'User',
+      action: 'UPDATE',
+      entityId: id,
+      before: user,
+      after: updated,
+      summary: updated.name || updated.username,
+    });
     res.json(publicUser(updated));
   }),
 );
@@ -159,6 +188,14 @@ usersRouter.delete(
       throw new HttpError(409, 'At least one active admin is required');
     }
     await prisma.user.delete({ where: { id } });
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'User',
+      action: 'DELETE',
+      entityId: id,
+      before: user,
+      summary: user.name || user.username,
+    });
     res.json({ ok: true });
   }),
 );

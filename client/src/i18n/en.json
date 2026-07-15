@@ -11,6 +11,7 @@
     "inventory": "Inventory",
     "users": "Users",
     "permissions": "Permissions",
+    "auditLog": "Audit Log",
     "settings": "Settings",
     "logout": "Log out"
   },
@@ -295,5 +296,24 @@
     "adminNote": "Admins always have full access. Edit what Operators and Viewers can do below.",
     "operator": "Operator",
     "viewer": "Viewer"
+  },
+  "auditLog": {
+    "title": "Audit Log",
+    "date": "Date & Time",
+    "user": "User",
+    "action": "Action",
+    "module": "Module",
+    "summary": "Summary",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "details": "Change Details",
+    "noChanges": "No field changes recorded",
+    "searchPlaceholder": "Search by user, module, or summary…",
+    "allModules": "All modules",
+    "allActions": "All actions",
+    "actionCreate": "Created",
+    "actionUpdate": "Updated",
+    "actionDelete": "Deleted"
   }
 }
