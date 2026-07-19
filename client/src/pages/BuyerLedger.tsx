@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Wallet, Trash2, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Wallet, Trash2, ImageIcon, Printer } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { money, formatDateTime } from '@/lib/utils';
 import { PageHeader, Button } from '@/components/Layout';
@@ -74,6 +74,9 @@ export function BuyerLedger() {
             <Wallet size={16} /> {t('buyers.addPayment')}
           </Button>
         )}
+        <Button variant="outline" onClick={() => window.open(`/print/buyer-ledger/${buyerId}`, '_blank')}>
+          <Printer size={16} /> {t('ledger.statement')}
+        </Button>
       </PageHeader>
 
       <div className="mb-4 inline-flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-5 py-3 shadow-sm">

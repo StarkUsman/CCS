@@ -25,6 +25,7 @@ import { inventoryRouter } from './routes/inventory.js';
 import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { auditLogsRouter } from './routes/auditLogs.js';
+import { reportsRouter } from './routes/reports.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -52,6 +53,7 @@ app.use('/api/buyers', requireAuth, perm('buyers'), buyersRouter);
 app.use('/api', requireAuth, buyerPaymentsRouter); // buyers module (gated inside the router)
 app.use('/api/sales', requireAuth, perm('sales'), salesRouter);
 app.use('/api/inventory', requireAuth, perm('inventory'), inventoryRouter);
+app.use('/api/reports', requireAuth, perm('reports'), reportsRouter);
 app.use('/api/settings', requireAuth, settingsRouter); // GET open to any authed; PUT gated inside
 app.use('/api/dashboard', requireAuth, dashboardRouter); // any authed user
 app.use('/api/users', requireAuth, requireAdmin, usersRouter);

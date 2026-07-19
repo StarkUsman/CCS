@@ -12,7 +12,8 @@ export type PermissionModule =
   | 'sales'
   | 'accounts'
   | 'crops'
-  | 'inventory';
+  | 'inventory'
+  | 'reports';
 export type PermissionAction = 'view' | 'create' | 'update' | 'delete';
 
 export interface ModulePermissions {
@@ -271,4 +272,94 @@ export interface DashboardSummary {
   buyersOwe: number;
   totalInAccounts: number;
   recentPurchases: Purchase[];
+}
+
+// ---- Reports ----------------------------------------------------------
+
+export interface SalesReport {
+  items: Sale[];
+  totals: { count: number; netWeightKg: number; netWeightMonds: number; netAmount: number };
+}
+
+export interface PurchasesReport {
+  items: Purchase[];
+  totals: { count: number; weightKg: number; weightMonds: number; transportCost: number; netBill: number };
+}
+
+export interface CropReportRow {
+  crop: CropType;
+  purchased: { count: number; kg: number; monds: number; amount: number };
+  sold: { count: number; kg: number; monds: number; amount: number };
+}
+
+export interface CropsReport {
+  items: CropReportRow[];
+  totals: { purchasedKg: number; purchasedAmount: number; soldKg: number; soldAmount: number };
+}
+
+export interface ProfitReportRow {
+  crop: CropType;
+  purchasedMonds: number;
+  cost: number;
+  soldMonds: number;
+  revenue: number;
+  avgBuy: number | null;
+  avgSell: number | null;
+  margin: number;
+  marginPct: number | null;
+}
+
+export interface ProfitReport {
+  items: ProfitReportRow[];
+  totals: { cost: number; revenue: number; margin: number };
+}
+
+export interface BalanceParty {
+  id: number;
+  name: string;
+  phone: string | null;
+  balance: number;
+}
+
+export interface BalancesReport {
+  customers: BalanceParty[];
+  buyers: BalanceParty[];
+  totals: {
+    payableToCustomers: number;
+    receivableFromCustomers: number;
+    buyersOwe: number;
+    buyerAdvances: number;
+  };
+}
+
+export interface CashflowItem {
+  id: string;
+  date: string;
+  direction: 'IN' | 'OUT';
+  party: string;
+  accountName: string | null;
+  description: string | null;
+  amount: number;
+}
+
+export interface CashflowReport {
+  items: CashflowItem[];
+  totals: { totalIn: number; totalOut: number; net: number };
+}
+
+export interface InventoryReportRow {
+  crop: CropType;
+  openingKg: number;
+  openingMonds: number;
+  inKg: number;
+  inMonds: number;
+  outKg: number;
+  outMonds: number;
+  closingKg: number;
+  closingMonds: number;
+}
+
+export interface InventoryReport {
+  items: InventoryReportRow[];
+  totals: { openingKg: number; inKg: number; outKg: number; closingKg: number };
 }

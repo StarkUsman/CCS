@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { api } from '@/lib/api';
 import { num, formatDateTime } from '@/lib/utils';
 import { PageHeader, Button } from '@/components/Layout';
@@ -40,6 +40,9 @@ export function InventoryHistory() {
       <PageHeader title={t('inventory.historyFor', { name: crop.name })}>
         <Button variant="outline" onClick={() => navigate('/inventory')}>
           <ArrowLeft size={16} /> {t('common.back')}
+        </Button>
+        <Button variant="outline" onClick={() => window.open(`/print/inventory/${cropId}`, '_blank')}>
+          <Printer size={16} /> {t('common.print')}
         </Button>
       </PageHeader>
 

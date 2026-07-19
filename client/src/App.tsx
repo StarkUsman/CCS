@@ -19,8 +19,13 @@ import { SettingsPage } from './pages/SettingsPage';
 import { Users } from './pages/Users';
 import { Permissions } from './pages/Permissions';
 import { AuditLog } from './pages/AuditLog';
+import { Reports } from './pages/reports/Reports';
 import { ReceiptPrint } from './pages/print/ReceiptPrint';
 import { LedgerStatement } from './pages/print/LedgerStatement';
+import { BuyerStatement } from './pages/print/BuyerStatement';
+import { AccountStatement } from './pages/print/AccountStatement';
+import { SaleReceiptPrint } from './pages/print/SaleReceiptPrint';
+import { InventoryHistoryPrint } from './pages/print/InventoryHistoryPrint';
 import { PageLoader } from './components/ui/Spinner';
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -59,6 +64,38 @@ export default function App() {
             </Protected>
           }
         />
+        <Route
+          path="/print/buyer-ledger/:id"
+          element={
+            <Protected>
+              <BuyerStatement />
+            </Protected>
+          }
+        />
+        <Route
+          path="/print/account-ledger/:id"
+          element={
+            <Protected>
+              <AccountStatement />
+            </Protected>
+          }
+        />
+        <Route
+          path="/print/sale-receipt/:id"
+          element={
+            <Protected>
+              <SaleReceiptPrint />
+            </Protected>
+          }
+        />
+        <Route
+          path="/print/inventory/:cropId"
+          element={
+            <Protected>
+              <InventoryHistoryPrint />
+            </Protected>
+          }
+        />
 
         <Route
           element={
@@ -79,6 +116,8 @@ export default function App() {
           <Route path="/crops" element={<Crops />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/inventory/:cropId" element={<InventoryHistory />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/:tab" element={<Reports />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route
             path="/users"

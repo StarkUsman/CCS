@@ -25,6 +25,7 @@ const MODULES: { module: PermissionModule; viewOnly?: boolean }[] = [
   { module: 'accounts' },
   { module: 'crops' },
   { module: 'inventory', viewOnly: true },
+  { module: 'reports', viewOnly: true },
 ];
 
 const ACTIONS: { action: PermissionAction; flag: keyof ModulePermissions }[] = [

@@ -9,6 +9,7 @@ export const MODULES = [
   'accounts',
   'crops',
   'inventory',
+  'reports',
 ] as const;
 
 export type Module = (typeof MODULES)[number];

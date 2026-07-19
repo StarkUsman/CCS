@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Trash2, Printer } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { money, formatDateTime } from '@/lib/utils';
 import { PageHeader, Button } from '@/components/Layout';
@@ -71,6 +71,9 @@ export function AccountLedger() {
             </Button>
           </>
         )}
+        <Button variant="outline" onClick={() => window.open(`/print/account-ledger/${accountId}`, '_blank')}>
+          <Printer size={16} /> {t('ledger.statement')}
+        </Button>
       </PageHeader>
 
       <div className="mb-4 flex flex-wrap items-center gap-4">

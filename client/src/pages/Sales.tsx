@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Printer } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { money, num, formatDate } from '@/lib/utils';
 import { PageHeader, Button } from '@/components/Layout';
@@ -153,6 +153,13 @@ export function Sales() {
                     <td className="px-3 py-2 text-end font-semibold">{money(s.netAmount)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => window.open(`/print/sale-receipt/${s.id}`, '_blank')}
+                        >
+                          <Printer size={15} />
+                        </Button>
                         {can('sales', 'update') && (
                           <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
                             <Pencil size={15} />
