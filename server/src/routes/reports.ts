@@ -374,6 +374,10 @@ reportsRouter.get(
               ...account,
               paymentId: null,
               buyerPaymentId: null,
+              // Transfers move money between the shop's own accounts — no cash
+              // enters or leaves the business, and counting both legs would
+              // inflate totalIn and totalOut alike.
+              transferId: null,
               ...(s ? { description: { contains: s } } : {}),
             },
             include: { account: { select: { name: true } } },
@@ -448,6 +452,10 @@ reportsRouter.get(
     const cropFilter = cropTypeId ? { cropTypeId } : {};
     const range = dateWhere(from, to);
     const beforeFrom = from ? { date: { lt: from } } : null;
+    // Direct sales never enter stock, so they are excluded from every one of the
+    // four aggregates below — filtering only some of them would permanently skew
+    // the opening balance.
+    const stockOnly = { isDirect: false };
 
     const [crops, openPurch, openSale, inPurch, outSale] = await Promise.all([
       prisma.cropType.findMany({
@@ -457,25 +465,25 @@ reportsRouter.get(
       beforeFrom
         ? prisma.purchase.groupBy({
             by: ['cropTypeId'],
-            where: { ...beforeFrom, ...cropFilter },
+            where: { ...beforeFrom, ...cropFilter, ...stockOnly },
             _sum: { weightKg: true, weightMonds: true },
           })
         : Promise.resolve([]),
       beforeFrom
         ? prisma.sale.groupBy({
             by: ['cropTypeId'],
-            where: { ...beforeFrom, ...cropFilter },
+            where: { ...beforeFrom, ...cropFilter, ...stockOnly },
             _sum: { netWeightKg: true, netWeightMonds: true },
           })
         : Promise.resolve([]),
       prisma.purchase.groupBy({
         by: ['cropTypeId'],
-        where: { ...range, ...cropFilter },
+        where: { ...range, ...cropFilter, ...stockOnly },
         _sum: { weightKg: true, weightMonds: true },
       }),
       prisma.sale.groupBy({
         by: ['cropTypeId'],
-        where: { ...range, ...cropFilter },
+        where: { ...range, ...cropFilter, ...stockOnly },
         _sum: { netWeightKg: true, netWeightMonds: true },
       }),
     ]);

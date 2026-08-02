@@ -13,6 +13,7 @@ import { AccountLedger } from './pages/AccountLedger';
 import { Buyers } from './pages/Buyers';
 import { BuyerLedger } from './pages/BuyerLedger';
 import { Sales } from './pages/Sales';
+import { DirectSales } from './pages/DirectSales';
 import { Inventory } from './pages/Inventory';
 import { InventoryHistory } from './pages/InventoryHistory';
 import { SettingsPage } from './pages/SettingsPage';
@@ -113,6 +114,7 @@ export default function App() {
           <Route path="/buyers" element={<Buyers />} />
           <Route path="/buyers/:id/ledger" element={<BuyerLedger />} />
           <Route path="/sales" element={<Sales />} />
+          <Route path="/direct-sales" element={<DirectSales />} />
           <Route path="/crops" element={<Crops />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/inventory/:cropId" element={<InventoryHistory />} />

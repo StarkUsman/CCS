@@ -54,12 +54,14 @@ model Purchase {
   pricePerMond  Float
   transportCost Float    @default(0)
   netBill       Float // final amount = (monds * price) - transport
+  isDirect      Boolean  @default(false) // half of a direct sale — never enters inventory
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   customer    Customer     @relation(fields: [customerId], references: [id])
   cropType    CropType     @relation(fields: [cropTypeId], references: [id])
   ledgerEntry LedgerEntry?
+  directSale  Sale?        @relation("DirectSale")
 
   @@index([customerId])
   @@index([cropTypeId])
@@ -101,6 +103,28 @@ model Account {
   entries        AccountEntry[]
   payments       Payment[]
   buyerPayments  BuyerPayment[]
+  transfersOut   AccountTransfer[] @relation("TransferFrom")
+  transfersIn    AccountTransfer[] @relation("TransferTo")
+}
+
+// Moving money between two of the shop's own accounts. Owns both legs so they
+// can never drift apart; the business total is unchanged.
+model AccountTransfer {
+  id            Int      @id @default(autoincrement())
+  fromAccountId Int
+  toAccountId   Int
+  date          DateTime @default(now())
+  amount        Float
+  description   String? // the user's own note, if any
+  createdAt     DateTime @default(now())
+
+  fromAccount Account        @relation("TransferFrom", fields: [fromAccountId], references: [id])
+  toAccount   Account        @relation("TransferTo", fields: [toAccountId], references: [id])
+  entries     AccountEntry[]
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+  @@index([date])
 }
 
 model AccountEntry {
@@ -112,14 +136,19 @@ model AccountEntry {
   description     String?
   paymentId       Int?     @unique // set for customer-payment withdrawals; null for manual entries
   buyerPaymentId  Int?     @unique // set for buyer-payment deposits
+  // Set on BOTH legs of a transfer — deliberately NOT @unique, unlike the two
+  // above, because the withdrawal and the deposit share one transfer.
+  transferId      Int?
   createdAt       DateTime @default(now())
 
-  account      Account       @relation(fields: [accountId], references: [id])
-  payment      Payment?      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  buyerPayment BuyerPayment? @relation(fields: [buyerPaymentId], references: [id], onDelete: Cascade)
+  account      Account          @relation(fields: [accountId], references: [id])
+  payment      Payment?         @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  buyerPayment BuyerPayment?    @relation(fields: [buyerPaymentId], references: [id], onDelete: Cascade)
+  transfer     AccountTransfer? @relation(fields: [transferId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
   @@index([date])
+  @@index([transferId])
 }
 
 // A trader/buyer the shop sells inventory to (a receivable: + balance = owes us).
@@ -193,11 +222,16 @@ model Sale {
   netWeightMonds Float
   pricePerMond   Float
   netAmount      Float // netWeightMonds * pricePerMond (buyer owes this)
+  isDirect       Boolean           @default(false) // half of a direct sale — never enters inventory
+  sourcePurchaseId Int?            @unique // the paired Purchase of a direct sale
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
   buyer          Buyer             @relation(fields: [buyerId], references: [id])
   cropType       CropType          @relation(fields: [cropTypeId], references: [id])
   ledgerEntry    BuyerLedgerEntry?
+  // Restrict (not the default SetNull) so a half can never be silently orphaned;
+  // direct sales are deleted as a pair by the directSales router.
+  sourcePurchase Purchase?         @relation("DirectSale", fields: [sourcePurchaseId], references: [id], onDelete: Restrict)
 
   @@index([buyerId])
   @@index([cropTypeId])
@@ -241,7 +275,8 @@ model AuditLog {
   id        Int      @id @default(autoincrement())
   action    String // "CREATE" | "UPDATE" | "DELETE"
   module    String // "Customer" | "Purchase" | "Payment" | "Account" | "AccountEntry" |
-  // "Buyer" | "BuyerPayment" | "Sale" | "CropType" | "User" | "Permissions" | "Settings"
+  // "AccountTransfer" | "Buyer" | "BuyerPayment" | "Sale" | "DirectSale" |
+  // "CropType" | "User" | "Permissions" | "Settings"
   entityId  Int? // null only for the bulk "Permissions" save (no single row)
   before    String? // sanitized snapshot prior to the change (UPDATE/DELETE), JSON-encoded
   after     String? // sanitized snapshot after the change (CREATE/UPDATE), JSON-encoded

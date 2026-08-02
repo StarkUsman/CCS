@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, Pencil, Trash2, Printer, Search } from 'lucide-react';
@@ -20,6 +21,7 @@ export function Purchases() {
   const toast = useToast();
   const confirm = useConfirm();
   const { can } = useAuth();
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
   const [cropTypeId, setCropTypeId] = useState('');
@@ -146,7 +148,10 @@ export function Purchases() {
                   <tr key={p.id}>
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(p.date)}</td>
                     <td className="px-3 py-2 font-medium">{p.customer.name}</td>
-                    <td className="px-3 py-2">{p.cropType.name}</td>
+                    <td className="px-3 py-2">
+                      {p.cropType.name}
+                      {p.isDirect && <DirectBadge label={t('directSales.badge')} />}
+                    </td>
                     <td className="px-3 py-2 text-end">{num(p.weightKg)}</td>
                     <td className="px-3 py-2 text-end">{num(p.weightMonds, 4)}</td>
                     <td className="px-3 py-2 text-end">{num(p.pricePerMond)}</td>
@@ -156,15 +161,32 @@ export function Purchases() {
                         <Button variant="ghost" size="sm" onClick={() => printReceipt(p)}>
                           <Printer size={15} />
                         </Button>
-                        {can('purchases', 'update') && (
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(p)}>
-                            <Pencil size={15} />
-                          </Button>
-                        )}
-                        {can('purchases', 'delete') && (
-                          <Button variant="ghost" size="sm" onClick={() => onDelete(p)}>
-                            <Trash2 size={15} className="text-red-600" />
-                          </Button>
+                        {/* A direct sale is a purchase+sale pair, so it can only
+                            be edited or deleted from the Direct Sales page. */}
+                        {p.isDirect ? (
+                          can('directSales', 'update') && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title={t('directSales.editThere')}
+                              onClick={() => navigate(`/direct-sales?edit=${p.id}`)}
+                            >
+                              <Pencil size={15} />
+                            </Button>
+                          )
+                        ) : (
+                          <>
+                            {can('purchases', 'update') && (
+                              <Button variant="ghost" size="sm" onClick={() => openEdit(p)}>
+                                <Pencil size={15} />
+                              </Button>
+                            )}
+                            {can('purchases', 'delete') && (
+                              <Button variant="ghost" size="sm" onClick={() => onDelete(p)}>
+                                <Trash2 size={15} className="text-red-600" />
+                              </Button>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>
@@ -185,5 +207,14 @@ export function Purchases() {
         crops={crops ?? []}
       />
     </div>
+  );
+}
+
+// Marks a row that is one half of a direct sale (never entered inventory).
+export function DirectBadge({ label }: { label: string }) {
+  return (
+    <span className="ms-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+      {label}
+    </span>
   );
 }

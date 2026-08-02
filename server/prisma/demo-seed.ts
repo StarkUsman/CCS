@@ -12,7 +12,7 @@
 
 import { PrismaClient } from '@prisma/client';
 import 'dotenv/config';
-import { computePurchase, computeSale, round } from '../src/lib/calc.js';
+import { computeDirectSale, computePurchase, computeSale, round } from '../src/lib/calc.js';
 import { recomputeBalance } from '../src/services/ledger.js';
 import { recomputeBuyerBalance } from '../src/services/buyer.js';
 import { recomputeAccountBalance } from '../src/services/account.js';
@@ -114,10 +114,12 @@ async function wipe() {
   await prisma.ledgerEntry.deleteMany();
   await prisma.buyerLedgerEntry.deleteMany();
   await prisma.accountEntry.deleteMany();
+  await prisma.accountTransfer.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.buyerPayment.deleteMany();
-  await prisma.purchase.deleteMany();
+  // Sales before purchases — a direct sale's Sale.sourcePurchaseId is Restrict.
   await prisma.sale.deleteMany();
+  await prisma.purchase.deleteMany();
   await prisma.account.deleteMany();
   await prisma.customer.deleteMany();
   await prisma.buyer.deleteMany();
@@ -126,7 +128,7 @@ async function wipe() {
   // Restart autoincrement so IDs are stable across runs — Sale.id doubles as
   // the customer-facing order number.
   const tables = [
-    'LedgerEntry', 'BuyerLedgerEntry', 'AccountEntry', 'Payment', 'BuyerPayment',
+    'LedgerEntry', 'BuyerLedgerEntry', 'AccountEntry', 'AccountTransfer', 'Payment', 'BuyerPayment',
     'Purchase', 'Sale', 'Account', 'Customer', 'Buyer', 'AuditLog',
   ];
   const list = tables.map((t) => `'${t}'`).join(', ');
@@ -317,6 +319,119 @@ async function main() {
   }
   console.log(`Created ${saleCount} sales (5 per crop) with their buyer ledger entries.`);
 
+  // ---- Direct sales ------------------------------------------------------
+  // Mirrors POST /direct-sales — a linked Purchase + Sale pair, both flagged
+  // isDirect, with a CREDIT customer entry and a DEBIT buyer entry. They never
+  // touch stock, so they are deliberately NOT counted in purchasedKgByCrop.
+  let directCount = 0;
+
+  for (let i = 0; i < 6; i++) {
+    const crop = crops[i % crops.length];
+    const customer = customers[(i * 2) % customers.length];
+    const buyer = buyers[(i * 3 + 1) % buyers.length];
+    const scaleType = i % 2 === 0 ? 'PLATFORM' : 'FLOOR';
+    const weightPerBag = pick(BAG_WEIGHTS);
+    const bags = rndInt(50, 140);
+    const purchasePrice = round(crop.price * (0.95 + rnd() * 0.06), 0);
+
+    const purchaseInput = {
+      scaleType: scaleType as 'PLATFORM' | 'FLOOR',
+      weightPerBag,
+      vibrationCutKg: null,
+      pricePerMond: purchasePrice,
+      transportCost: rndInt(4, 20) * 500,
+      ...(scaleType === 'FLOOR'
+        ? { rawWeightKg: round(bags * weightPerBag + rndInt(0, weightPerBag - 1), 2) }
+        : { numberOfBags: bags, extraBagWeight: rndInt(0, weightPerBag - 1) }),
+    };
+
+    // Two of the six carry a buyer re-weigh, so the sale-gross override shows up.
+    const chained = computeDirectSale(
+      { purchase: purchaseInput, saleWeightKg: null, saleKaatKg: 0, moistureLossKg: 0, salePricePerMond: 0 },
+      calcSettings,
+    );
+    const saleWeightKg = i === 1 || i === 4 ? round(chained.purchase.saafiKg - rndInt(8, 30), 2) : null;
+    const grossForDeductions = saleWeightKg ?? chained.purchase.saafiKg;
+
+    const input = {
+      purchase: purchaseInput,
+      saleWeightKg,
+      saleKaatKg: round(grossForDeductions * 0.004, 2),
+      moistureLossKg: round(grossForDeductions * 0.003, 2),
+      salePricePerMond: round(crop.price * (1.07 + rnd() * 0.08), 0),
+    };
+    const c = computeDirectSale(input, calcSettings);
+    const date = i === 5 ? daysAgo(0, 12, 40) : daysAgo(60 - i * 9, rndInt(8, 17), rndInt(0, 59));
+    const vehicleNumber = pick(VEHICLES);
+
+    await prisma.$transaction(async (tx) => {
+      const purchase = await tx.purchase.create({
+        data: {
+          customerId: customer.id,
+          cropTypeId: crop.id,
+          date,
+          vehicleNumber,
+          scaleType: purchaseInput.scaleType,
+          weightPerBag,
+          numberOfBags: c.purchase.numberOfBags,
+          extraBagWeight: c.purchase.extraBagWeight,
+          kaatKg: c.purchase.kaatKg,
+          vibrationCutKg: c.purchase.vibrationCutKg,
+          vibrationOverride: false,
+          rawWeightKg: c.purchase.rawWeightKg,
+          weightKg: c.purchase.saafiKg,
+          weightMonds: c.purchase.weightMonds,
+          pricePerMond: purchasePrice,
+          transportCost: purchaseInput.transportCost,
+          netBill: c.purchase.netBill,
+          isDirect: true,
+        },
+      });
+      await tx.ledgerEntry.create({
+        data: {
+          customerId: customer.id,
+          date,
+          type: 'CREDIT',
+          amount: purchase.netBill,
+          description: `Direct sale #${purchase.id} — ${crop.name} (purchase)`,
+          purchaseId: purchase.id,
+        },
+      });
+
+      const sale = await tx.sale.create({
+        data: {
+          buyerId: buyer.id,
+          cropTypeId: crop.id,
+          date,
+          vehicleNumber,
+          driverName: pick(DRIVERS),
+          weightKg: c.saleWeightKg,
+          weightMonds: c.sale.weightMonds,
+          kaatKg: input.saleKaatKg,
+          moistureLossKg: input.moistureLossKg,
+          netWeightKg: c.sale.netWeightKg,
+          netWeightMonds: c.sale.netWeightMonds,
+          pricePerMond: input.salePricePerMond,
+          netAmount: c.sale.netAmount,
+          isDirect: true,
+          sourcePurchaseId: purchase.id,
+        },
+      });
+      await tx.buyerLedgerEntry.create({
+        data: {
+          buyerId: buyer.id,
+          date,
+          type: 'DEBIT',
+          amount: sale.netAmount,
+          description: `Direct sale #${purchase.id} — ${crop.name} (sale #${sale.id})`,
+          saleId: sale.id,
+        },
+      });
+    });
+    directCount++;
+  }
+  console.log(`Created ${directCount} direct sales (paired purchase + sale, no stock movement).`);
+
   // ---- Customer payments (money out) -------------------------------------
   // Mirrors POST /customers/:id/payments — Payment + DEBIT LedgerEntry +
   // WITHDRAWAL AccountEntry, all three linked.
@@ -460,8 +575,62 @@ async function main() {
         description: e.description,
       },
     });
+    running[e.account] += e.type === 'DEPOSIT' ? e.amount : -e.amount;
   }
   console.log(`Created ${manualEntries.length} manual account entries.`);
+
+  // ---- Account transfers -------------------------------------------------
+  // Mirrors POST /account-transfers — a parent row owning a WITHDRAWAL on the
+  // source and a matching DEPOSIT on the destination. Money never leaves the
+  // business, so these are excluded from the cashflow report.
+  const transfers = [
+    { from: 0, to: 1, amount: 400000, description: 'Cash banked into HBL', days: 26 },
+    { from: 2, to: 0, amount: 150000, description: 'Cash drawer top-up', days: 15 },
+    { from: 3, to: 1, amount: 250000, description: 'Consolidating into the main account', days: 7 },
+  ] as const;
+
+  for (const tr of transfers) {
+    const from = accounts[tr.from];
+    const to = accounts[tr.to];
+    const date = daysAgo(tr.days, 12, 30);
+
+    await prisma.$transaction(async (tx) => {
+      const created = await tx.accountTransfer.create({
+        data: {
+          fromAccountId: from.id,
+          toAccountId: to.id,
+          date,
+          amount: tr.amount,
+          description: tr.description,
+        },
+      });
+      await tx.accountEntry.create({
+        data: {
+          accountId: from.id,
+          date,
+          type: 'WITHDRAWAL',
+          amount: tr.amount,
+          description: tr.description,
+          transferId: created.id,
+        },
+      });
+      await tx.accountEntry.create({
+        data: {
+          accountId: to.id,
+          date,
+          type: 'DEPOSIT',
+          amount: tr.amount,
+          description: tr.description,
+          transferId: created.id,
+        },
+      });
+    });
+
+    // Keep the simulated balances in step with what was actually written.
+    running[tr.from] -= tr.amount;
+    running[tr.to] += tr.amount;
+  }
+  console.log(`Created ${transfers.length} account transfers (both legs each).`);
 
   // ---- Cached balances ---------------------------------------------------
   // These columns are denormalized caches; recompute them from the entries with

@@ -22,6 +22,7 @@ const MODULES: { module: PermissionModule; viewOnly?: boolean }[] = [
   { module: 'purchases' },
   { module: 'buyers' },
   { module: 'sales' },
+  { module: 'directSales' },
   { module: 'accounts' },
   { module: 'crops' },
   { module: 'inventory', viewOnly: true },

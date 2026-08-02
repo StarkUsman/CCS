@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Plus, Pencil, Trash2, ArrowDownToLine, ArrowUpFromLine, BookText } from 'lucide-react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ArrowLeftRight,
+  BookText,
+} from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { money } from '@/lib/utils';
 import { PageHeader, Button } from '@/components/Layout';
@@ -12,6 +20,7 @@ import { PageLoader, Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { AccountTxnDialog } from '@/components/AccountTxnDialog';
+import { AccountTransferDialog } from '@/components/AccountTransferDialog';
 import { useAuth } from '@/auth';
 import type { Account, AccountEntryType } from '@/types';
 
@@ -32,6 +41,7 @@ export function Accounts() {
 
   const [txnAccount, setTxnAccount] = useState<Account | null>(null);
   const [txnType, setTxnType] = useState<AccountEntryType>('DEPOSIT');
+  const [transferOpen, setTransferOpen] = useState(false);
 
   const { data: accounts, isLoading } = useQuery({
     queryKey: ['accounts'],
@@ -98,9 +108,17 @@ export function Accounts() {
     <div>
       <PageHeader title={t('accounts.title')}>
         {can('accounts', 'create') && (
-          <Button onClick={openNew}>
-            <Plus size={16} /> {t('accounts.add')}
-          </Button>
+          <>
+            {/* Needs two accounts to move money between. */}
+            {(accounts?.length ?? 0) > 1 && (
+              <Button variant="outline" onClick={() => setTransferOpen(true)}>
+                <ArrowLeftRight size={16} /> {t('accounts.transfer')}
+              </Button>
+            )}
+            <Button onClick={openNew}>
+              <Plus size={16} /> {t('accounts.add')}
+            </Button>
+          </>
         )}
       </PageHeader>
 
@@ -227,6 +245,12 @@ export function Accounts() {
         account={txnAccount}
         initialType={txnType}
         onClose={() => setTxnAccount(null)}
+      />
+
+      <AccountTransferDialog
+        open={transferOpen}
+        accounts={accounts ?? []}
+        onClose={() => setTransferOpen(false)}
       />
     </div>
   );

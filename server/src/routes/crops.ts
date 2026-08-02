@@ -69,11 +69,20 @@ cropsRouter.delete(
     const id = Number(req.params.id);
     const existing = await prisma.cropType.findUnique({ where: { id } });
     if (!existing) throw new HttpError(404, 'Crop type not found');
-    const used = await prisma.purchase.count({ where: { cropTypeId: id } });
-    if (used > 0) {
+    // Both sides must be checked — a crop referenced only by sales would
+    // otherwise fail on the foreign key instead of returning a clear message.
+    const [purchases, sales] = await Promise.all([
+      prisma.purchase.count({ where: { cropTypeId: id } }),
+      prisma.sale.count({ where: { cropTypeId: id } }),
+    ]);
+    if (purchases > 0 || sales > 0) {
+      const parts = [
+        ...(purchases > 0 ? [`${purchases} purchase(s)`] : []),
+        ...(sales > 0 ? [`${sales} sale(s)`] : []),
+      ];
       throw new HttpError(
         409,
-        `Cannot delete: ${used} purchase(s) use this crop. Reassign or delete them first.`,
+        `Cannot delete: ${parts.join(' and ')} use this crop. Reassign or delete them first.`,
       );
     }
     await prisma.cropType.delete({ where: { id } });

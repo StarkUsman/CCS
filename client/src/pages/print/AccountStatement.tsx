@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
+import { accountEntryLabel } from '@/lib/accountEntry';
 import { PageLoader } from '@/components/ui/Spinner';
 import { StatementLayout, type StatementRow } from './StatementLayout';
 import type { AccountLedgerResponse } from '@/types';
@@ -22,9 +23,7 @@ export function AccountStatement() {
   const rows: StatementRow[] = entries.map((e) => ({
     id: e.id,
     date: e.date,
-    description: e.payment
-      ? t('accounts.paymentTo', { name: e.payment.customer.name })
-      : e.description || '',
+    description: accountEntryLabel(e, t),
     credit: e.type === 'DEPOSIT' ? e.amount : undefined,
     debit: e.type === 'WITHDRAWAL' ? e.amount : undefined,
     balance: e.balance,

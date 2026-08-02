@@ -119,3 +119,39 @@ export function computePurchase(
     netBill,
   };
 }
+
+// ---- Direct sale math (mirror of server) --------------------------------
+// A purchase composed with a sale — the crop never enters inventory.
+export interface DirectSaleInput {
+  purchase: PurchaseInput;
+  saleWeightKg?: number | null; // null = chain from the purchase net
+  saleKaatKg: number;
+  moistureLossKg: number;
+  salePricePerMond: number;
+}
+
+export interface DirectSaleComputed {
+  purchase: PurchaseComputed;
+  sale: SaleComputed;
+  saleWeightKg: number;
+  margin: number;
+}
+
+export function computeDirectSale(
+  input: DirectSaleInput,
+  settings: { maundKg: number; kaatKgPerBag: number; vibrationKgPer100Monds: number },
+): DirectSaleComputed {
+  const purchase = computePurchase(input.purchase, settings);
+  const saleWeightKg =
+    input.saleWeightKg != null ? round(Math.max(0, input.saleWeightKg), 2) : purchase.saafiKg;
+  const sale = computeSale(
+    {
+      weightKg: saleWeightKg,
+      kaatKg: input.saleKaatKg,
+      moistureLossKg: input.moistureLossKg,
+      pricePerMond: input.salePricePerMond,
+    },
+    settings,
+  );
+  return { purchase, sale, saleWeightKg, margin: round(sale.netAmount - purchase.netBill, 2) };
+}

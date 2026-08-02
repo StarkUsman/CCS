@@ -143,3 +143,47 @@ export function computePurchase(
     netBill,
   };
 }
+
+// ---- Direct sale math ---------------------------------------------------
+// Buying a load from a customer and sending it straight to a buyer — the crop
+// never enters inventory. It is literally a purchase composed with a sale, so
+// this only chains the two functions above; there is no new arithmetic here.
+//
+//   Raw - Kaat - Vibration = purchase net (saafi)  -> pay the customer
+//   purchase net           -> sale gross (overridable if the buyer re-weighs)
+//   sale gross - Kaat - Moisture = sale net        -> bill the buyer
+
+export interface DirectSaleInput {
+  purchase: PurchaseInput;
+  // null/undefined = chain from the purchase net; a number = the buyer's own weighing
+  saleWeightKg?: number | null;
+  saleKaatKg: number;
+  moistureLossKg: number;
+  salePricePerMond: number;
+}
+
+export interface DirectSaleComputed {
+  purchase: PurchaseComputed;
+  sale: SaleComputed;
+  saleWeightKg: number; // the gross weight actually used for the sale
+  margin: number; // sale.netAmount - purchase.netBill
+}
+
+export function computeDirectSale(
+  input: DirectSaleInput,
+  settings: PurchaseSettings,
+): DirectSaleComputed {
+  const purchase = computePurchase(input.purchase, settings);
+  const saleWeightKg =
+    input.saleWeightKg != null ? round(Math.max(0, input.saleWeightKg), 2) : purchase.saafiKg;
+  const sale = computeSale(
+    {
+      weightKg: saleWeightKg,
+      kaatKg: input.saleKaatKg,
+      moistureLossKg: input.moistureLossKg,
+      pricePerMond: input.salePricePerMond,
+    },
+    settings,
+  );
+  return { purchase, sale, saleWeightKg, margin: round(sale.netAmount - purchase.netBill, 2) };
+}

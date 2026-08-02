@@ -6,6 +6,7 @@ export const MODULES = [
   'purchases',
   'buyers',
   'sales',
+  'directSales',
   'accounts',
   'crops',
   'inventory',

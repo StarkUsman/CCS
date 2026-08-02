@@ -10,6 +10,7 @@ export type PermissionModule =
   | 'purchases'
   | 'buyers'
   | 'sales'
+  | 'directSales'
   | 'accounts'
   | 'crops'
   | 'inventory'
@@ -83,6 +84,7 @@ export interface Purchase {
   pricePerMond: number;
   transportCost: number;
   netBill: number; // final amount
+  isDirect: boolean; // half of a direct sale — never enters inventory
   customer: Customer;
   cropType: CropType;
 }
@@ -110,6 +112,14 @@ export interface Account {
 
 export type AccountEntryType = 'DEPOSIT' | 'WITHDRAWAL';
 
+// Money moved between two of the shop's own accounts. Both ledger legs carry
+// this so each side can label itself "Transfer to X" / "Transfer from Y".
+export interface AccountTransferRef {
+  id: number;
+  fromAccount: { id: number; name: string };
+  toAccount: { id: number; name: string };
+}
+
 export interface AccountEntryRow {
   id: number;
   date: string;
@@ -119,8 +129,10 @@ export interface AccountEntryRow {
   balance: number;
   paymentId: number | null;
   buyerPaymentId: number | null;
+  transferId: number | null;
   payment: (Payment & { customer: Customer }) | null;
   buyerPayment: (BuyerPayment & { buyer: Buyer }) | null;
+  transfer: AccountTransferRef | null;
 }
 
 export interface AccountLedgerResponse {
@@ -178,8 +190,17 @@ export interface Sale {
   netWeightMonds: number;
   pricePerMond: number;
   netAmount: number;
+  isDirect: boolean; // half of a direct sale — never enters inventory
+  sourcePurchaseId: number | null; // the paired Purchase of a direct sale
   buyer: Buyer;
   cropType: CropType;
+}
+
+// A direct sale: buying from a customer and shipping straight to a buyer, so the
+// crop never enters inventory. Stored as a linked Purchase + Sale pair and keyed
+// by the purchase id.
+export interface DirectSale extends Purchase {
+  directSale: Sale;
 }
 
 export interface LedgerRow {

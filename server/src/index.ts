@@ -21,6 +21,7 @@ import { accountsRouter } from './routes/accounts.js';
 import { buyersRouter } from './routes/buyers.js';
 import { buyerPaymentsRouter } from './routes/buyerPayments.js';
 import { salesRouter } from './routes/sales.js';
+import { directSalesRouter } from './routes/directSales.js';
 import { inventoryRouter } from './routes/inventory.js';
 import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
@@ -52,6 +53,7 @@ app.use('/api', requireAuth, accountsRouter); // accounts module (gated inside t
 app.use('/api/buyers', requireAuth, perm('buyers'), buyersRouter);
 app.use('/api', requireAuth, buyerPaymentsRouter); // buyers module (gated inside the router)
 app.use('/api/sales', requireAuth, perm('sales'), salesRouter);
+app.use('/api/direct-sales', requireAuth, perm('directSales'), directSalesRouter);
 app.use('/api/inventory', requireAuth, perm('inventory'), inventoryRouter);
 app.use('/api/reports', requireAuth, perm('reports'), reportsRouter);
 app.use('/api/settings', requireAuth, settingsRouter); // GET open to any authed; PUT gated inside

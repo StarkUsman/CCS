@@ -26,6 +26,26 @@ const entrySchema = z.object({
   date: z.coerce.date().optional(),
 });
 
+const transferSchema = z
+  .object({
+    fromAccountId: z.coerce.number().int().positive(),
+    toAccountId: z.coerce.number().int().positive(),
+    amount: z.coerce.number().positive('Amount must be greater than 0'),
+    description: z.string().trim().optional().or(z.literal('')),
+    date: z.coerce.date().optional(),
+  })
+  .refine((v) => v.fromAccountId !== v.toAccountId, {
+    path: ['toAccountId'],
+    message: 'Choose two different accounts',
+  });
+
+// Both legs of a transfer carry the account names so the UI can label them
+// ("Transfer to X" / "Transfer from Y") in the user's language.
+const transferInclude = {
+  fromAccount: { select: { id: true, name: true } },
+  toAccount: { select: { id: true, name: true } },
+};
+
 // GET /accounts — list all with cached balance
 accountsRouter.get(
   '/accounts',
@@ -60,6 +80,7 @@ accountsRouter.get(
       include: {
         payment: { include: { customer: true } },
         buyerPayment: { include: { buyer: true } },
+        transfer: { include: transferInclude },
       },
     });
 
@@ -75,8 +96,10 @@ accountsRouter.get(
         balance: running,
         paymentId: e.paymentId,
         buyerPaymentId: e.buyerPaymentId,
+        transferId: e.transferId,
         payment: e.payment,
         buyerPayment: e.buyerPayment,
+        transfer: e.transfer,
       };
     });
 
@@ -234,6 +257,12 @@ accountsRouter.delete(
         'This entry belongs to a buyer payment. Delete it from the buyer ledger instead.',
       );
     }
+    if (entry.transferId != null) {
+      throw new HttpError(
+        409,
+        'This entry is one half of an account transfer. Delete the transfer to remove both sides.',
+      );
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.accountEntry.delete({ where: { id } });
@@ -247,6 +276,103 @@ accountsRouter.delete(
       entityId: id,
       before: entry,
       summary: `${entry.type} — ${entry.account.name}`,
+    });
+    res.json({ ok: true });
+  }),
+);
+
+// POST /account-transfers — move money between two of the shop's own accounts.
+// Writes a WITHDRAWAL on the source and a matching DEPOSIT on the destination in
+// one transaction, both owned by the transfer so they can never drift apart.
+// The business total is unchanged, so transfers are excluded from /reports/cashflow.
+accountsRouter.post(
+  '/account-transfers',
+  asyncHandler(async (req, res) => {
+    const data = transferSchema.parse(req.body);
+
+    const [from, to] = await Promise.all([
+      prisma.account.findUnique({ where: { id: data.fromAccountId } }),
+      prisma.account.findUnique({ where: { id: data.toAccountId } }),
+    ]);
+    if (!from) throw new HttpError(404, 'Source account not found');
+    if (!to) throw new HttpError(404, 'Destination account not found');
+
+    const date = data.date ?? new Date();
+    const description = data.description || null;
+
+    const transfer = await prisma.$transaction(async (tx) => {
+      const created = await tx.accountTransfer.create({
+        data: {
+          fromAccountId: from.id,
+          toAccountId: to.id,
+          date,
+          amount: data.amount,
+          description,
+        },
+        include: transferInclude,
+      });
+      // Overdrawing the source is allowed, same as a customer payment.
+      await tx.accountEntry.create({
+        data: {
+          accountId: from.id,
+          date,
+          type: 'WITHDRAWAL',
+          amount: data.amount,
+          description,
+          transferId: created.id,
+        },
+      });
+      await tx.accountEntry.create({
+        data: {
+          accountId: to.id,
+          date,
+          type: 'DEPOSIT',
+          amount: data.amount,
+          description,
+          transferId: created.id,
+        },
+      });
+      await recomputeAccountBalance(tx, from.id);
+      await recomputeAccountBalance(tx, to.id);
+      return created;
+    });
+
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'AccountTransfer',
+      action: 'CREATE',
+      entityId: transfer.id,
+      after: transfer,
+      summary: `${from.name} → ${to.name}`,
+    });
+    res.status(201).json(transfer);
+  }),
+);
+
+// DELETE /account-transfers/:id — removes both legs (the entries cascade).
+accountsRouter.delete(
+  '/account-transfers/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await prisma.accountTransfer.findUnique({
+      where: { id },
+      include: transferInclude,
+    });
+    if (!existing) throw new HttpError(404, 'Transfer not found');
+
+    await prisma.$transaction(async (tx) => {
+      await tx.accountTransfer.delete({ where: { id } });
+      await recomputeAccountBalance(tx, existing.fromAccountId);
+      await recomputeAccountBalance(tx, existing.toAccountId);
+    });
+
+    await logAudit({
+      userId: req.user!.userId,
+      module: 'AccountTransfer',
+      action: 'DELETE',
+      entityId: id,
+      before: existing,
+      summary: `${existing.fromAccount.name} → ${existing.toAccount.name}`,
     });
     res.json({ ok: true });
   }),

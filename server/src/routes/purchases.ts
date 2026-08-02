@@ -10,6 +10,10 @@ import { logAudit } from '../lib/audit.js';
 
 export const purchasesRouter = Router();
 
+// Half of a direct sale — it must be edited/deleted as a pair, never on its own.
+const DIRECT_SALE_MSG =
+  'This is a direct sale — edit or delete it from the Direct Sales page.';
+
 const purchaseSchema = z
   .object({
     customerId: z.coerce.number().int().positive(),
@@ -172,6 +176,7 @@ purchasesRouter.put(
     const data = purchaseSchema.parse(req.body);
     const existing = await prisma.purchase.findUnique({ where: { id } });
     if (!existing) throw new HttpError(404, 'Purchase not found');
+    if (existing.isDirect) throw new HttpError(409, DIRECT_SALE_MSG);
     const payload = await buildData(data);
 
     const purchase = await prisma.$transaction(async (tx) => {
@@ -215,6 +220,7 @@ purchasesRouter.delete(
     const id = Number(req.params.id);
     const existing = await prisma.purchase.findUnique({ where: { id }, include: purchaseInclude });
     if (!existing) throw new HttpError(404, 'Purchase not found');
+    if (existing.isDirect) throw new HttpError(409, DIRECT_SALE_MSG);
 
     await prisma.$transaction(async (tx) => {
       await tx.ledgerEntry.deleteMany({ where: { purchaseId: id } });

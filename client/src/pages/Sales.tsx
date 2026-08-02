@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, Pencil, Trash2, Search, Printer } from 'lucide-react';
@@ -11,6 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SaleForm } from '@/components/SaleForm';
+import { DirectBadge } from './Purchases';
 import { useAuth } from '@/auth';
 import type { CropType, Buyer, Paginated, Sale } from '@/types';
 
@@ -20,6 +22,7 @@ export function Sales() {
   const toast = useToast();
   const confirm = useConfirm();
   const { can } = useAuth();
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
   const [cropTypeId, setCropTypeId] = useState('');
@@ -146,7 +149,10 @@ export function Sales() {
                     <td className="px-3 py-2 font-medium text-gray-500">#{s.id}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(s.date)}</td>
                     <td className="px-3 py-2 font-medium">{s.buyer.name}</td>
-                    <td className="px-3 py-2">{s.cropType.name}</td>
+                    <td className="px-3 py-2">
+                      {s.cropType.name}
+                      {s.isDirect && <DirectBadge label={t('directSales.badge')} />}
+                    </td>
                     <td className="px-3 py-2 text-end">{num(s.netWeightKg)}</td>
                     <td className="px-3 py-2 text-end">{num(s.netWeightMonds, 4)}</td>
                     <td className="px-3 py-2 text-end">{num(s.pricePerMond)}</td>
@@ -160,15 +166,33 @@ export function Sales() {
                         >
                           <Printer size={15} />
                         </Button>
-                        {can('sales', 'update') && (
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
-                            <Pencil size={15} />
-                          </Button>
-                        )}
-                        {can('sales', 'delete') && (
-                          <Button variant="ghost" size="sm" onClick={() => onDelete(s)}>
-                            <Trash2 size={15} className="text-red-600" />
-                          </Button>
+                        {/* A direct sale is a purchase+sale pair, so it can only
+                            be edited or deleted from the Direct Sales page. */}
+                        {s.isDirect ? (
+                          can('directSales', 'update') &&
+                          s.sourcePurchaseId != null && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title={t('directSales.editThere')}
+                              onClick={() => navigate(`/direct-sales?edit=${s.sourcePurchaseId}`)}
+                            >
+                              <Pencil size={15} />
+                            </Button>
+                          )
+                        ) : (
+                          <>
+                            {can('sales', 'update') && (
+                              <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
+                                <Pencil size={15} />
+                              </Button>
+                            )}
+                            {can('sales', 'delete') && (
+                              <Button variant="ghost" size="sm" onClick={() => onDelete(s)}>
+                                <Trash2 size={15} className="text-red-600" />
+                              </Button>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>

@@ -14,11 +14,13 @@ inventoryRouter.get(
       prisma.cropType.findMany({ orderBy: { name: 'asc' } }),
       prisma.purchase.groupBy({
         by: ['cropTypeId'],
+        where: { isDirect: false },
         _sum: { weightKg: true, rawWeightKg: true, weightMonds: true },
         _count: { _all: true },
       }),
       prisma.sale.groupBy({
         by: ['cropTypeId'],
+        where: { isDirect: false },
         _sum: { netWeightKg: true, weightKg: true, netWeightMonds: true },
         _count: { _all: true },
       }),
@@ -55,12 +57,12 @@ inventoryRouter.get(
 
     const [purchases, sales] = await Promise.all([
       prisma.purchase.findMany({
-        where: { cropTypeId: cropId },
+        where: { cropTypeId: cropId, isDirect: false },
         include: { customer: { select: { name: true } } },
         orderBy: [{ date: 'asc' }, { id: 'asc' }],
       }),
       prisma.sale.findMany({
-        where: { cropTypeId: cropId },
+        where: { cropTypeId: cropId, isDirect: false },
         include: { buyer: { select: { name: true } } },
         orderBy: [{ date: 'asc' }, { id: 'asc' }],
       }),

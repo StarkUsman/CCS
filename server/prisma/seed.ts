@@ -42,7 +42,7 @@ async function main() {
   }
 
   // Default permission matrix. Operator = view + create everywhere; Viewer = view only.
-  const modules = ['customers', 'purchases', 'buyers', 'sales', 'accounts', 'crops', 'inventory', 'reports'];
+  const modules = ['customers', 'purchases', 'buyers', 'sales', 'directSales', 'accounts', 'crops', 'inventory', 'reports'];
   for (const module of modules) {
     await prisma.rolePermission.upsert({
       where: { role_module: { role: 'OPERATOR', module } },

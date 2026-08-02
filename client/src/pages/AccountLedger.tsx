@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowDownToLine, ArrowUpFromLine, Trash2, Printer } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { money, formatDateTime } from '@/lib/utils';
+import { accountEntryLabel } from '@/lib/accountEntry';
 import { PageHeader, Button } from '@/components/Layout';
 import { PageLoader } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { AccountTxnDialog } from '@/components/AccountTxnDialog';
 import { useAuth } from '@/auth';
-import type { Account, AccountEntryType, AccountLedgerResponse } from '@/types';
+import type { Account, AccountEntryRow, AccountEntryType, AccountLedgerResponse } from '@/types';
 
 export function AccountLedger() {
   const { t } = useTranslation();
@@ -43,12 +44,33 @@ export function AccountLedger() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  // A transfer is deleted whole — removing one leg would unbalance the pair.
+  const delTransfer = useMutation({
+    mutationFn: (transferId: number) => api.delete(`/account-transfers/${transferId}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['account-ledger'] });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(t('common.delete'));
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
   if (isLoading || !data) return <PageLoader />;
 
   const { account, entries } = data;
 
   const onDeleteEntry = async (entryId: number) => {
     if (await confirm(t('common.confirmDelete'))) delEntry.mutate(entryId);
+  };
+  // Deleting either leg of a transfer removes both, so name both accounts.
+  const onDeleteTransfer = async (e: AccountEntryRow) => {
+    const { fromAccount, toAccount } = e.transfer!;
+    const message = t('accounts.transferDeleteConfirm', {
+      from: fromAccount.name,
+      to: toAccount.name,
+    });
+    if (await confirm(message)) delTransfer.mutate(e.transfer!.id);
   };
   const openTxn = (type: AccountEntryType) => {
     setTxnType(type);
@@ -114,11 +136,7 @@ export function AccountLedger() {
             {entries.map((e) => (
               <tr key={e.id}>
                 <td className="px-4 py-2 whitespace-nowrap">{formatDateTime(e.date)}</td>
-                <td className="px-4 py-2">
-                  {e.payment
-                    ? t('accounts.paymentTo', { name: e.payment.customer.name })
-                    : e.description || '—'}
-                </td>
+                <td className="px-4 py-2">{accountEntryLabel(e, t) || '—'}</td>
                 <td className="px-4 py-2 text-end text-brand-700">
                   {e.type === 'DEPOSIT' ? money(e.amount) : ''}
                 </td>
@@ -128,11 +146,20 @@ export function AccountLedger() {
                 <td className="px-4 py-2 text-end font-medium">{money(e.balance)}</td>
                 <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
-                    {e.paymentId == null && can('accounts', 'delete') && (
-                      <Button variant="ghost" size="sm" onClick={() => onDeleteEntry(e.id)}>
-                        <Trash2 size={15} className="text-red-600" />
-                      </Button>
-                    )}
+                    {/* Payment-linked rows are owned by their payment and are
+                        deleted from the customer/buyer ledger instead. */}
+                    {can('accounts', 'delete') &&
+                      e.paymentId == null &&
+                      e.buyerPaymentId == null &&
+                      (e.transfer ? (
+                        <Button variant="ghost" size="sm" onClick={() => onDeleteTransfer(e)}>
+                          <Trash2 size={15} className="text-red-600" />
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={() => onDeleteEntry(e.id)}>
+                          <Trash2 size={15} className="text-red-600" />
+                        </Button>
+                      ))}
                   </div>
                 </td>
               </tr>
