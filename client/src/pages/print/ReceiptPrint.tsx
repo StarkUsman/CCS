@@ -61,6 +61,7 @@ export function ReceiptPrint() {
           <Row label={t('purchases.extraBagWeight')} value={`${num(p.extraBagWeight)} kg`} />
         )}
         <Row label={t('purchases.kaat')} value={`${num(p.kaatKg)} kg`} />
+        <Row label={t('purchases.vibrationCut')} value={`${num(p.vibrationCutKg)} kg`} />
         <Row label={t('purchases.rawWeight')} value={`${num(p.rawWeightKg)} kg`} />
         <Row label={t('purchases.netWeight')} value={`${num(p.weightKg)} kg`} />
         <Row label={`${t('purchases.monds')} (÷ ${maundKg})`} value={num(p.weightMonds, 4)} />

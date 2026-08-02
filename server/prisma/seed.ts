@@ -16,6 +16,7 @@ async function main() {
         id: 1,
         maundKg: 40,
         kaatKgPerBag: 1,
+        vibrationKgPer100Monds: 10,
         currency: 'PKR',
         shopName: 'Commission Shop',
         pinHash,

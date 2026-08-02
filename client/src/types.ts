@@ -75,8 +75,10 @@ export interface Purchase {
   numberOfBags: number | null;
   extraBagWeight: number | null;
   kaatKg: number;
+  vibrationCutKg: number;
+  vibrationOverride: boolean;
   rawWeightKg: number;
-  weightKg: number; // saafi / net payable weight
+  weightKg: number; // saafi / net payable weight, after kaat and vibration
   weightMonds: number; // saafi monds
   pricePerMond: number;
   transportCost: number;
@@ -200,6 +202,7 @@ export interface Settings {
   id: number;
   maundKg: number;
   kaatKgPerBag: number;
+  vibrationKgPer100Monds: number;
   currency: string;
   shopName: string;
   shopAddress: string | null;

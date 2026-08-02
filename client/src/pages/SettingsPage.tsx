@@ -20,6 +20,7 @@ export function SettingsPage() {
   const [form, setForm] = useState({
     maundKg: '40',
     kaatKgPerBag: '1',
+    vibrationKgPer100Monds: '10',
     currency: 'PKR',
     shopName: '',
     shopAddress: '',
@@ -31,6 +32,7 @@ export function SettingsPage() {
     setForm({
       maundKg: String(settings.maundKg),
       kaatKgPerBag: String(settings.kaatKgPerBag),
+      vibrationKgPer100Monds: String(settings.vibrationKgPer100Monds),
       currency: settings.currency,
       shopName: settings.shopName,
       shopAddress: settings.shopAddress ?? '',
@@ -47,6 +49,7 @@ export function SettingsPage() {
         ...form,
         maundKg: Number(form.maundKg),
         kaatKgPerBag: Number(form.kaatKgPerBag),
+        vibrationKgPer100Monds: Number(form.vibrationKgPer100Monds),
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['settings'] });
@@ -98,7 +101,7 @@ export function SettingsPage() {
                 onChange={(e) => setForm({ ...form, shopPhone: e.target.value })}
               />
             </Field>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Field label={t('settings.maundKg')}>
                 <Input
                   type="number"
@@ -116,6 +119,16 @@ export function SettingsPage() {
                   min="0"
                   value={form.kaatKgPerBag}
                   onChange={(e) => setForm({ ...form, kaatKgPerBag: e.target.value })}
+                  required
+                />
+              </Field>
+              <Field label={t('settings.vibrationKgPer100Monds')}>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.vibrationKgPer100Monds}
+                  onChange={(e) => setForm({ ...form, vibrationKgPer100Monds: e.target.value })}
                   required
                 />
               </Field>

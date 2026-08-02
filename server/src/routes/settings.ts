@@ -25,6 +25,7 @@ settingsRouter.get(
 const updateSchema = z.object({
   maundKg: z.coerce.number().positive(),
   kaatKgPerBag: z.coerce.number().min(0),
+  vibrationKgPer100Monds: z.coerce.number().min(0),
   currency: z.string().trim().min(1),
   shopName: z.string().trim().min(1),
   shopAddress: z.string().trim().optional().or(z.literal('')),
@@ -43,6 +44,7 @@ settingsRouter.put(
       data: {
         maundKg: data.maundKg,
         kaatKgPerBag: data.kaatKgPerBag,
+        vibrationKgPer100Monds: data.vibrationKgPer100Monds,
         currency: data.currency,
         shopName: data.shopName,
         shopAddress: data.shopAddress || null,

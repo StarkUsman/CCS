@@ -31,6 +31,8 @@ const empty = {
   numberOfBags: '',
   extraBagWeight: '',
   rawWeightKg: '',
+  vibrationCutKg: '',
+  vibrationOverride: false,
   pricePerMond: '',
   transportCost: '',
 };
@@ -39,7 +41,7 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
-  const { maundKg, kaatKgPerBag } = useSettings();
+  const { maundKg, kaatKgPerBag, vibrationKgPer100Monds } = useSettings();
   const [form, setForm] = useState(empty);
   const set = (patch: Partial<typeof empty>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -56,6 +58,8 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
         numberOfBags: editing.numberOfBags != null ? String(editing.numberOfBags) : '',
         extraBagWeight: editing.extraBagWeight != null ? String(editing.extraBagWeight) : '',
         rawWeightKg: String(editing.rawWeightKg),
+        vibrationCutKg: String(editing.vibrationCutKg),
+        vibrationOverride: editing.vibrationOverride,
         pricePerMond: String(editing.pricePerMond),
         transportCost: String(editing.transportCost),
       });
@@ -70,6 +74,8 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
   };
 
   const isFloor = form.scaleType === 'FLOOR';
+  // null lets the calc derive the cut from the settings rate; a number overrides it.
+  const vibrationInput = form.vibrationOverride ? Number(form.vibrationCutKg) || 0 : null;
 
   const preview = computePurchase(
     {
@@ -78,10 +84,11 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
       numberOfBags: Number(form.numberOfBags) || 0,
       extraBagWeight: Number(form.extraBagWeight) || 0,
       rawWeightKg: Number(form.rawWeightKg) || 0,
+      vibrationCutKg: vibrationInput,
       pricePerMond: Number(form.pricePerMond) || 0,
       transportCost: Number(form.transportCost) || 0,
     },
-    { maundKg, kaatKgPerBag },
+    { maundKg, kaatKgPerBag, vibrationKgPer100Monds },
   );
 
   const save = useMutation({
@@ -93,6 +100,7 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
         vehicleNumber: form.vehicleNumber,
         scaleType: form.scaleType,
         weightPerBag: Number(form.weightPerBag) || 0,
+        vibrationCutKg: vibrationInput,
         pricePerMond: Number(form.pricePerMond) || 0,
         transportCost: Number(form.transportCost) || 0,
         ...(isFloor
@@ -242,9 +250,37 @@ export function PurchaseForm({ open, onClose, editing, customers, crops }: Props
             </div>
           )}
 
+          {/* Vibration cut — same for both scale types. Auto-filled from the
+              settings rate until the user types their own value. */}
+          <div className="mt-4 sm:w-1/2 sm:pr-2">
+            <Field
+              label={`${t('purchases.vibrationCut')} — ${vibrationKgPer100Monds} kg / 100 ${t('purchases.monds')}`}
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.vibrationOverride ? form.vibrationCutKg : String(preview.vibrationAutoKg)}
+                  onChange={(e) => set({ vibrationCutKg: e.target.value, vibrationOverride: true })}
+                />
+                {form.vibrationOverride && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => set({ vibrationCutKg: '', vibrationOverride: false })}
+                  >
+                    {t('purchases.vibrationAuto')}
+                  </Button>
+                )}
+              </div>
+            </Field>
+          </div>
+
           {/* Derived, read-only */}
-          <div className="mt-4 grid gap-3 sm:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-5">
             <Derived label={t('purchases.kaat')} value={`${num(preview.kaatKg)} kg`} />
+            <Derived label={t('purchases.vibrationCut')} value={`${num(preview.vibrationCutKg)} kg`} />
             <Derived label={t('purchases.netWeight')} value={`${num(preview.saafiKg)} kg`} highlight />
             <Derived label={t('purchases.rawWeight')} value={`${num(preview.rawWeightKg)} kg`} />
             <Derived label={`${t('purchases.monds')} (÷ ${maundKg})`} value={num(preview.weightMonds, 4)} />

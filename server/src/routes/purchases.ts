@@ -21,6 +21,8 @@ const purchaseSchema = z
     numberOfBags: z.coerce.number().int().min(0).optional(),
     extraBagWeight: z.coerce.number().min(0).optional(),
     rawWeightKg: z.coerce.number().min(0).optional(),
+    // null / absent = derive from the settings rate; a number = user override.
+    vibrationCutKg: z.coerce.number().min(0).nullish(),
     pricePerMond: z.coerce.number().min(0),
     transportCost: z.coerce.number().min(0).default(0),
   })
@@ -48,10 +50,15 @@ async function buildData(data: z.infer<typeof purchaseSchema>) {
       numberOfBags: data.numberOfBags,
       extraBagWeight: data.extraBagWeight ?? 0,
       rawWeightKg: data.rawWeightKg,
+      vibrationCutKg: data.vibrationCutKg ?? null,
       pricePerMond: data.pricePerMond,
       transportCost: data.transportCost,
     },
-    { maundKg: settings.maundKg, kaatKgPerBag: settings.kaatKgPerBag },
+    {
+      maundKg: settings.maundKg,
+      kaatKgPerBag: settings.kaatKgPerBag,
+      vibrationKgPer100Monds: settings.vibrationKgPer100Monds,
+    },
   );
   return {
     customerId: data.customerId,
@@ -63,6 +70,8 @@ async function buildData(data: z.infer<typeof purchaseSchema>) {
     numberOfBags: c.numberOfBags,
     extraBagWeight: c.extraBagWeight,
     kaatKg: c.kaatKg,
+    vibrationCutKg: c.vibrationCutKg,
+    vibrationOverride: data.vibrationCutKg != null,
     rawWeightKg: c.rawWeightKg,
     weightKg: c.saafiKg,
     weightMonds: c.weightMonds,

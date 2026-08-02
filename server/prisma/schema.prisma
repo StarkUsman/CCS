@@ -46,8 +46,10 @@ model Purchase {
   numberOfBags  Int?
   extraBagWeight Float?
   kaatKg        Float    @default(0)
+  vibrationCutKg Float   @default(0) // shrinkage allowance deducted after kaat
+  vibrationOverride Boolean @default(false) // true when the user typed the cut instead of using the auto rate
   rawWeightKg   Float    @default(0)
-  weightKg      Float // saafi / net payable weight (KG)
+  weightKg      Float // saafi / net payable weight (KG), after kaat and vibration
   weightMonds   Float // saafi weight in monds
   pricePerMond  Float
   transportCost Float    @default(0)
@@ -273,6 +275,7 @@ model Settings {
   id              Int      @id @default(1)
   maundKg         Float    @default(40)
   kaatKgPerBag    Float    @default(1)
+  vibrationKgPer100Monds Float @default(10)
   currency        String   @default("PKR")
   shopName        String   @default("Commission Shop")
   shopAddress     String?

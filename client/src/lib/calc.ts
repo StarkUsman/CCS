@@ -1,7 +1,7 @@
 // Mirror of server/src/lib/calc.ts — used for live preview only.
 // The server always recomputes these values on save.
 //
-// Invariant for both scale types: Raw = Saafi + Kaat, payment is on Saafi.
+// Invariant for both scale types: Raw = Saafi + Kaat + Vibration, payment is on Saafi.
 
 export function round(value: number, decimals: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -17,6 +17,7 @@ export interface PurchaseInput {
   numberOfBags?: number;
   extraBagWeight?: number;
   rawWeightKg?: number;
+  vibrationCutKg?: number | null; // null = use the auto rate, number = user override
   pricePerMond: number;
   transportCost: number;
 }
@@ -25,6 +26,9 @@ export interface PurchaseComputed {
   numberOfBags: number;
   extraBagWeight: number;
   kaatKg: number;
+  saafiBeforeVibrationKg: number;
+  vibrationAutoKg: number;
+  vibrationCutKg: number;
   saafiKg: number;
   rawWeightKg: number;
   weightMonds: number;
@@ -63,14 +67,14 @@ export function computeSale(input: SaleInput, settings: { maundKg: number }): Sa
 
 export function computePurchase(
   input: PurchaseInput,
-  settings: { maundKg: number; kaatKgPerBag: number },
+  settings: { maundKg: number; kaatKgPerBag: number; vibrationKgPer100Monds: number },
 ): PurchaseComputed {
   const wpb = input.weightPerBag || 0;
-  const { maundKg, kaatKgPerBag } = settings;
+  const { maundKg, kaatKgPerBag, vibrationKgPer100Monds } = settings;
 
   let numberOfBags = 0;
   let extraBagWeight = 0;
-  let saafiKg = 0;
+  let saafiBeforeVibrationKg = 0;
   let rawWeightKg = 0;
   let kaatKg = 0;
 
@@ -81,15 +85,21 @@ export function computePurchase(
     const fraction = ratio - numberOfBags;
     extraBagWeight = round(fraction * wpb, 2);
     kaatKg = round(bagCount(numberOfBags, fraction) * kaatKgPerBag, 2);
-    saafiKg = round(rawWeightKg - kaatKg, 2);
+    saafiBeforeVibrationKg = round(rawWeightKg - kaatKg, 2);
   } else {
     numberOfBags = input.numberOfBags || 0;
     extraBagWeight = input.extraBagWeight || 0;
     const fraction = wpb > 0 ? extraBagWeight / wpb : 0;
-    saafiKg = round(numberOfBags * wpb + extraBagWeight, 2);
+    saafiBeforeVibrationKg = round(numberOfBags * wpb + extraBagWeight, 2);
     kaatKg = round(bagCount(numberOfBags, fraction) * kaatKgPerBag, 2);
-    rawWeightKg = round(saafiKg + kaatKg, 2);
+    rawWeightKg = round(saafiBeforeVibrationKg + kaatKg, 2);
   }
+
+  const baseMonds = maundKg ? saafiBeforeVibrationKg / maundKg : 0;
+  const vibrationAutoKg = round((baseMonds * vibrationKgPer100Monds) / 100, 2);
+  const vibrationCutKg =
+    input.vibrationCutKg != null ? round(Math.max(0, input.vibrationCutKg), 2) : vibrationAutoKg;
+  const saafiKg = round(Math.max(0, saafiBeforeVibrationKg - vibrationCutKg), 2);
 
   const weightMonds = maundKg ? round(saafiKg / maundKg, 4) : 0;
   const amount = round(weightMonds * input.pricePerMond, 2);
@@ -99,6 +109,9 @@ export function computePurchase(
     numberOfBags,
     extraBagWeight,
     kaatKg,
+    saafiBeforeVibrationKg,
+    vibrationAutoKg,
+    vibrationCutKg,
     saafiKg,
     rawWeightKg,
     weightMonds,

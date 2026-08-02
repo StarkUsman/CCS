@@ -9,6 +9,7 @@
     "db:migrate": "prisma migrate dev --name init",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
+    "db:demo": "tsx prisma/demo-seed.ts",
     "db:reset": "prisma migrate reset --force",
     "postinstall": "prisma generate"
   },

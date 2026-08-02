@@ -39,7 +39,12 @@ Then open http://localhost:4000.
 
 ## Key business rules
 - `1 Maund (Mond) = 40 KG` (change in **Settings**).
-- Net bill = `((pricePerMond − miscChargesPerMond) × monds) − transportCost`.
+- Purchase weights: `Raw = Saafi + Kaat + Vibration`, and the customer is paid on **Saafi**.
+  - *Kaat* = `kaatKgPerBag × bags` (a partial bag counts as full at ≥ 0.5).
+  - *Vibration cut* = `vibrationKgPer100Monds` per 100 monds of the post-kaat weight
+    (default 10 KG / 100 monds, both set in **Settings**). Auto-calculated on the
+    purchase form but editable per purchase.
+- Net bill = `(monds × pricePerMond) − transportCost`, where `monds = Saafi ÷ maundKg`.
 - Balance: **positive = we owe the customer**, **negative = the customer owes us**.
 - A purchase adds a **credit**; a payment to the customer adds a **debit**.
   Editing/deleting either updates the ledger and balance automatically.
