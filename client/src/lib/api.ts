@@ -2,9 +2,17 @@ import axios from 'axios';
 
 const TOKEN_KEY = 'cs_token';
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+// The token lives in sessionStorage, not localStorage: sessionStorage is scoped
+// to a single tab and is discarded by the browser when that tab closes, so the
+// user must log in again on the next visit. It still survives reloads and
+// in-tab navigation, and is copied into print tabs opened via window.open.
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
+export const setToken = (t: string) => sessionStorage.setItem(TOKEN_KEY, t);
+export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY);
+
+// Drop tokens written by older builds that persisted to localStorage, so an
+// existing install doesn't leave a long-lived credential sitting on disk.
+localStorage.removeItem(TOKEN_KEY);
 
 export const api = axios.create({ baseURL: '/api' });
 
