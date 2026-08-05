@@ -1,0 +1,18 @@
+# Convenience wrapper around the same image the README's `docker run` uses.
+#   CCS_DATA=C:/CCS-Data docker compose up -d --build
+services:
+  app:
+    build: .
+    image: commission-shop
+    container_name: ccs
+    ports:
+      - "4000:4000"
+    volumes:
+      # Host folder holding app.db + uploads/ — back this up.
+      - "${CCS_DATA:-./data}:/data"
+    environment:
+      # Left empty, the container generates one and keeps it in /data/.jwt_secret.
+      JWT_SECRET: "${JWT_SECRET:-}"
+      DEFAULT_PIN: "${DEFAULT_PIN:-1234}"
+      TZ: "${TZ:-Asia/Karachi}"
+    restart: unless-stopped

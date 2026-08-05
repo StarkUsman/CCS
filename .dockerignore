@@ -1,0 +1,27 @@
+# Dependencies — reinstalled inside the image for the image's own platform
+node_modules
+**/node_modules
+
+# Build output — the image builds the client itself
+client/dist
+dist
+build
+
+# Local data — the container keeps these on a mounted volume
+server/prisma/*.db
+server/prisma/*.db-journal
+server/uploads/*
+
+# Local config — the container gets its settings from `docker run -e ...`
+**/.env
+**/.env.local
+
+# Repo / editor cruft
+.git
+.gitignore
+.claude
+.vscode
+docs
+*.log
+.DS_Store
+Thumbs.db

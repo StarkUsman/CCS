@@ -12,6 +12,9 @@ server/prisma/*.db
 server/prisma/*.db-journal
 server/prisma/dev.db*
 
+# Docker data volume (default docker-compose mount)
+/data/
+
 # Uploaded payment photos
 server/uploads/*
 !server/uploads/.gitkeep

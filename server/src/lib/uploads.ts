@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Shared upload pipeline for payment photos (customer + buyer payments).
-export const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
+// UPLOADS_DIR lets a deployment (e.g. Docker) keep photos next to the database
+// on a mounted volume; unset, photos stay in server/uploads/ as before.
+export const UPLOADS_DIR = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.resolve(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
