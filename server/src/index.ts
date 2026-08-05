@@ -10,7 +10,10 @@ import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 
 import { requireAuth, requireAdmin, perm } from './middleware/auth.js';
+import { enforceLicense } from './middleware/license.js';
 import { HttpError } from './lib/http.js';
+import { LicenseReadOnlyError } from './db.js';
+import { ensureLicenseState, refreshLicense, startLicenseHeartbeat } from './lib/license/state.js';
 import { authRouter } from './routes/auth.js';
 import { usersRouter } from './routes/users.js';
 import { cropsRouter } from './routes/crops.js';
@@ -27,6 +30,7 @@ import { settingsRouter } from './routes/settings.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { auditLogsRouter } from './routes/auditLogs.js';
 import { reportsRouter } from './routes/reports.js';
+import { licenseRouter } from './routes/license.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -34,6 +38,10 @@ const PORT = Number(process.env.PORT) || 4000;
 
 app.use(cors());
 app.use(express.json());
+
+// Refuses writes when the license is inactive. Reads always pass, so an expired
+// customer keeps full access to their own records. Mounted before every router.
+app.use(enforceLicense);
 
 // Health check
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -60,6 +68,7 @@ app.use('/api/settings', requireAuth, settingsRouter); // GET open to any authed
 app.use('/api/dashboard', requireAuth, dashboardRouter); // any authed user
 app.use('/api/users', requireAuth, requireAdmin, usersRouter);
 app.use('/api/audit-logs', requireAuth, requireAdmin, auditLogsRouter);
+app.use('/api/license', requireAuth, licenseRouter); // GET status any authed; writes gated inside
 
 // Serve the built client in production (single-process deployment)
 const clientDist = path.resolve(__dirname, '../../client/dist');
@@ -81,6 +90,10 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: err.message });
   }
+  // A write that slipped past enforceLicense and was stopped at the database.
+  if (err instanceof LicenseReadOnlyError) {
+    return res.status(402).json({ error: err.message, code: 'LICENSE_READONLY' });
+  }
   if (err instanceof multer.MulterError || (err as Error)?.message === 'Only image files are allowed') {
     return res.status(400).json({ error: (err as Error).message });
   }
@@ -92,6 +105,24 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Commission Shop server running on http://localhost:${PORT}`);
+// Resolve the license before accepting any traffic, so the very first request
+// is already judged against a reconciled clock rather than the fail-closed default.
+async function start() {
+  await ensureLicenseState();
+  const gate = await refreshLicense();
+  const expiry = gate.expiresAt ? ` | expires ${gate.expiresAt.slice(0, 10)}` : '';
+  console.log(
+    `License: ${gate.status}${expiry}${gate.readOnly ? ' | READ-ONLY — writes are blocked' : ''}` +
+      (gate.reason ? ` | ${gate.reason}` : ''),
+  );
+  startLicenseHeartbeat();
+
+  app.listen(PORT, () => {
+    console.log(`Commission Shop server running on http://localhost:${PORT}`);
+  });
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
 });

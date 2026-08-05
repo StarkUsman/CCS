@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import { SettingsProvider } from './settings';
+import { LicenseProvider } from './license';
 import { Layout } from './components/Layout';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
@@ -33,7 +34,11 @@ function Protected({ children }: { children: React.ReactNode }) {
   const { isAuthed, loadingUser } = useAuth();
   if (!isAuthed) return <Navigate to="/login" replace />;
   if (loadingUser) return <PageLoader />;
-  return <SettingsProvider>{children}</SettingsProvider>;
+  return (
+    <SettingsProvider>
+      <LicenseProvider>{children}</LicenseProvider>
+    </SettingsProvider>
+  );
 }
 
 function RequireAdmin({ children }: { children: React.ReactNode }) {

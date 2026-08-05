@@ -12,12 +12,26 @@ server/prisma/*.db
 server/prisma/*.db-journal
 server/prisma/dev.db*
 
+# Per-install license state (mirrors the DB row; lives beside the database)
+server/prisma/.license_state
+server/prisma/.license_seal
+
 # Docker data volume (default docker-compose mount)
 /data/
 
 # Uploaded payment photos
 server/uploads/*
 !server/uploads/.gitkeep
+
+# License signing keys — the private key must never be committed.
+# Losing it means no further licenses can be issued: back it up offline.
+tools/license/keys/
+*.pem
+
+# Issued customer keys. Not secret (the customer gets them), but they are
+# customer records rather than source — keep them out of the repo and back
+# up the folder alongside the signing key.
+tools/license/issued/
 
 # Editor / OS
 .DS_Store

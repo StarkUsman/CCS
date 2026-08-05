@@ -16,6 +16,10 @@ server/uploads/*
 **/.env
 **/.env.local
 
+# Vendor-side license tooling — holds the signing private key.
+# This must never reach a customer image.
+tools
+
 # Repo / editor cruft
 .git
 .gitignore

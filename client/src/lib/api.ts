@@ -14,11 +14,27 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// On 401, drop the token and bounce to login.
+/** Fired when the server refuses a write because the license is inactive. */
+export const LICENSE_BLOCKED_EVENT = 'license-blocked';
+
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401 && getToken()) {
+    const status = error.response?.status;
+
+    // 402 means the license is read-only, NOT that the session died. It must be
+    // handled before the 401 branch and must never clear the token — logging the
+    // user out here would leave them unable to reach the screen where a new key
+    // is entered.
+    if (status === 402) {
+      window.dispatchEvent(
+        new CustomEvent(LICENSE_BLOCKED_EVENT, { detail: error.response?.data }),
+      );
+      return Promise.reject(error);
+    }
+
+    // On 401, drop the token and bounce to login.
+    if (status === 401 && getToken()) {
       clearToken();
       if (!location.pathname.startsWith('/login')) location.href = '/login';
     }

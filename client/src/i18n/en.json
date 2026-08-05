@@ -297,6 +297,34 @@
     "saved": "Settings saved",
     "pinChanged": "PIN changed"
   },
+  "license": {
+    "title": "License",
+    "status": "Status",
+    "licensedTo": "Licensed to",
+    "expiresOn": "Expires on",
+    "licenseId": "License ID",
+    "installId": "Installation ID",
+    "daysLeft": "{{days}} days left",
+    "enterKey": "License key",
+    "activate": "Activate",
+    "activated": "License activated",
+    "help": "Paste the license key supplied by your vendor, then press Activate. Send them your Installation ID when requesting a renewal.",
+    "expiringSoon": "Your license expires in {{days}} days (on {{date}}). Contact your vendor to renew.",
+    "grace": "Your license expired on {{date}}. You are in the grace period — renew now to avoid interruption.",
+    "expired": "Your license expired on {{date}}. The system is read-only: you can view and print records, but not save changes.",
+    "notActivated": "No license has been activated. The system is read-only until a license key is entered in Settings.",
+    "invalid": "The license key is not valid. The system is read-only until a valid key is entered in Settings.",
+    "tampered": "A problem was found with the system clock or the license records. The system is read-only — please contact your vendor.",
+    "code": {
+      "ACTIVE": "Active",
+      "EXPIRING_SOON": "Expiring soon",
+      "GRACE": "Grace period",
+      "EXPIRED": "Expired",
+      "NOT_ACTIVATED": "Not activated",
+      "INVALID": "Invalid",
+      "TAMPERED": "Blocked"
+    }
+  },
   "receipt": {
     "title": "Purchase Receipt",
     "saleTitle": "Sale Receipt",

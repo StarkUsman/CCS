@@ -387,3 +387,26 @@ export interface InventoryReport {
   items: InventoryReportRow[];
   totals: { openingKg: number; inKg: number; outKg: number; closingKg: number };
 }
+
+export type LicenseStatusCode =
+  | 'NOT_ACTIVATED'
+  | 'ACTIVE'
+  | 'EXPIRING_SOON'
+  | 'GRACE'
+  | 'EXPIRED'
+  | 'INVALID'
+  | 'TAMPERED';
+
+export interface LicenseStatus {
+  status: LicenseStatusCode;
+  /** When true the server refuses every create/update/delete. */
+  readOnly: boolean;
+  reason: string | null;
+  customer: string | null;
+  licenseId: string | null;
+  expiresAt: string | null;
+  graceEndsAt: string | null;
+  daysRemaining: number | null;
+  installId: string | null;
+  checkedAt: string | null;
+}

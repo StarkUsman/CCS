@@ -5,6 +5,7 @@ import { prisma } from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
 import { asyncHandler, HttpError } from '../lib/http.js';
 import { resolvePermissions } from '../lib/permissions.js';
+import { refreshLicense } from '../lib/license/state.js';
 
 export const authRouter = Router();
 
@@ -22,6 +23,9 @@ authRouter.post(
     if (!user || !user.active) throw new HttpError(401, 'Incorrect username or PIN');
     const ok = await bcrypt.compare(pin, user.pinHash);
     if (!ok) throw new HttpError(401, 'Incorrect username or PIN');
+    // Re-check the trusted clock at every sign-in. This never blocks the login
+    // itself — an expired customer must still be able to get in and paste a key.
+    await refreshLicense().catch((err) => console.error('[license] refresh on login failed:', err));
     res.json({ token: signToken({ userId: user.id, role: user.role }) });
   }),
 );

@@ -80,6 +80,11 @@ Backups: copy the mounted folder (`app.db` + `uploads/`). For a
 guaranteed-consistent snapshot, `docker stop ccs` first, copy, then
 `docker start ccs`.
 
+> Copy the folder **including hidden files** — `.jwt_secret`, `.license_seal`
+> and `.license_state` live there too. Restoring without them logs everyone out
+> and puts the app into a read-only licensing state until the license key is
+> entered again.
+
 > **Windows note:** SQLite on a Docker Desktop bind mount relies on the
 > Windows↔Linux file-sharing layer, whose file locking can occasionally
 > misbehave (`database is locked`). If that happens, switch to a named volume
@@ -87,6 +92,59 @@ guaranteed-consistent snapshot, `docker stop ccs` first, copy, then
 > ```powershell
 > docker run --rm -v ccs-data:/data -v "C:/CCS-Backups:/backup" alpine cp -r /data/. /backup/
 > ```
+
+## Licensing
+
+The product is time-licensed and works fully offline — there is no phone-home
+and no license server. A license is a signed key that the customer pastes into
+**Settings → License**.
+
+### One-time vendor setup
+```bash
+npx tsx tools/license/keygen.ts
+```
+Writes `tools/license/keys/license-private.pem` and prints the public key.
+Paste that public key into `server/src/lib/license/keys.ts`, then rebuild the image.
+
+> **Back the private key up offline and never commit it.** `tools/` is excluded
+> from the Docker image and `*.pem` is gitignored. If the private key is lost you
+> cannot issue or renew any license, and regenerating the pair invalidates every
+> key already issued.
+
+### Issuing a key
+```bash
+npx tsx tools/license/issue.ts --customer "Ali Traders, Multan" --months 12
+npx tsx tools/license/verify.ts CCS1.…      # optional: check before sending
+```
+Email the printed key to the customer. Use a distinct `--id` per customer (the
+default is random) so a key found in the wild can be traced back.
+
+### What the customer sees
+| State | Behaviour |
+|---|---|
+| Active | Normal. |
+| Last 30 days | Amber banner counting down. |
+| Expired, within grace (default 7 days) | Red banner; **saving still works**. |
+| After grace | **Read-only** — records can be viewed, reported on and printed, but nothing can be saved. |
+
+Data is never deleted or hidden. To renew, issue a new key and have the customer
+paste it in; it takes effect immediately, no restart needed.
+
+### Clock protection
+Because the license is time-based and the customer controls the machine, the
+system clock is not trusted on its own. The effective date is the latest of the
+system clock, the newest timestamp in the customer's own records, and a sealed
+high-water mark kept both in the database and in `<data folder>/.license_state`.
+Setting the clock backwards, freezing it, editing the license row by hand, or
+deleting `app.db` to start over are all detected, and the app goes read-only.
+
+Backdating a purchase or sale is unaffected — only database-generated timestamps
+are used, never the dates users type in.
+
+If an install is blocked this way, activating a current license key clears it,
+**provided the clock is correct again**. If records were saved while the clock
+was set far into the future, those rows must be corrected first — the status
+message in Settings says so.
 
 ## Key business rules
 - `1 Maund (Mond) = 40 KG` (change in **Settings**).

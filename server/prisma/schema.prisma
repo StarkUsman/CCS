@@ -305,6 +305,25 @@ model RolePermission {
   @@unique([role, module])
 }
 
+// Singleton licensing row (id is always 1).
+// `sealHmac` covers the tamper-sensitive columns; it is mirrored to a file on the
+// data volume so deleting the database does not reset the clock high-water mark.
+model LicenseState {
+  id           Int       @id @default(1)
+  installId    String
+  installedAt  DateTime  @default(now())
+  licenseKey   String?
+  licenseId    String?
+  customer     String?
+  activatedAt  DateTime?
+  lastSeenAt   DateTime  @default(now())
+  tickCount    Int       @default(0)
+  tamper       Boolean   @default(false)
+  tamperReason String?
+  sealHmac     String
+  updatedAt    DateTime  @updatedAt
+}
+
 // Singleton configuration row (id is always 1)
 model Settings {
   id              Int      @id @default(1)

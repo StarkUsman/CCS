@@ -1,8 +1,9 @@
-import type { Prisma } from '@prisma/client';
 import { round } from '../lib/calc.js';
 
 // Transaction client type (the `tx` handed to prisma.$transaction callbacks).
-type Tx = Prisma.TransactionClient;
+// Sourced from db.ts because the client is extended — Prisma.TransactionClient
+// describes the unextended client and no longer matches.
+import type { Tx } from '../db.js';
 
 // Recompute a buyer's cached balance from their ledger entries.
 // balance = Σ(DEBIT) - Σ(CREDIT)   (+ = buyer owes us, - = advance / we owe them)

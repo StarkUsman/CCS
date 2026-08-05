@@ -23,6 +23,7 @@ import { useAuth } from '@/auth';
 import { setLanguage } from '@/i18n';
 import type { PermissionModule } from '@/types';
 import { Button } from './ui/Button';
+import { LicenseBanner } from './LicenseBanner';
 
 // `module` gates visibility by the caller's view permission; `admin` items show only to admins.
 // Items with neither are always visible to any signed-in user.
@@ -111,6 +112,7 @@ export function Layout() {
 
       <main className="flex-1 overflow-x-hidden bg-gray-50">
         <div className="mx-auto max-w-6xl p-6">
+          <LicenseBanner />
           <Outlet />
         </div>
       </main>

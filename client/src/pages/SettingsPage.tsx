@@ -8,7 +8,8 @@ import { Field, Input, Select } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/auth';
-import type { Settings } from '@/types';
+import { useLicense, useRefreshLicense } from '@/license';
+import type { LicenseStatusCode, Settings } from '@/types';
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -42,6 +43,23 @@ export function SettingsPage() {
   }, [settings]);
 
   const [pin, setPin] = useState({ currentPin: '', newPin: '' });
+  const [licenseKey, setLicenseKey] = useState('');
+
+  const license = useLicense();
+  const refreshLicense = useRefreshLicense();
+
+  const activateLicense = useMutation({
+    mutationFn: async () => api.post('/license/activate', { key: licenseKey }),
+    onSuccess: () => {
+      refreshLicense();
+      // Writes may have just been unblocked — drop cached reads so the whole
+      // app reflects the new state without a reload.
+      qc.invalidateQueries();
+      setLicenseKey('');
+      toast.success(t('license.activated'));
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
 
   const saveSettings = useMutation({
     mutationFn: async () =>
@@ -195,7 +213,87 @@ export function SettingsPage() {
             </div>
           </form>
         </div>
+
+        {isAdmin && (
+          <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm lg:col-span-2">
+            <h2 className="mb-4 text-lg font-semibold">{t('license.title')}</h2>
+
+            <dl className="mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              <div className="flex justify-between gap-3 sm:block">
+                <dt className="text-gray-500">{t('license.status')}</dt>
+                <dd className="font-medium">
+                  <LicenseStatusPill status={license.status} label={t(`license.code.${license.status}`)} />
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 sm:block">
+                <dt className="text-gray-500">{t('license.licensedTo')}</dt>
+                <dd className="font-medium">{license.customer ?? '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-3 sm:block">
+                <dt className="text-gray-500">{t('license.expiresOn')}</dt>
+                <dd className="font-medium">
+                  {license.expiresAt ? new Date(license.expiresAt).toLocaleDateString() : '—'}
+                  {license.daysRemaining !== null && license.daysRemaining >= 0 && (
+                    <span className="ms-2 text-gray-500">
+                      ({t('license.daysLeft', { days: license.daysRemaining })})
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 sm:block">
+                <dt className="text-gray-500">{t('license.licenseId')}</dt>
+                <dd className="font-mono text-xs">{license.licenseId ?? '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-gray-500">{t('license.installId')}</dt>
+                <dd className="break-all font-mono text-xs">{license.installId ?? '—'}</dd>
+              </div>
+            </dl>
+
+            {license.reason && (
+              <p className="mb-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                {license.reason}
+              </p>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                activateLicense.mutate();
+              }}
+              className="space-y-3"
+            >
+              <Field label={t('license.enterKey')}>
+                <textarea
+                  value={licenseKey}
+                  onChange={(e) => setLicenseKey(e.target.value)}
+                  rows={3}
+                  dir="ltr"
+                  spellCheck={false}
+                  placeholder="CCS1.…"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-xs focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                />
+              </Field>
+              <p className="text-xs text-gray-500">{t('license.help')}</p>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={activateLicense.isPending || !licenseKey.trim()}>
+                  {activateLicense.isPending ? <Spinner /> : t('license.activate')}
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+function LicenseStatusPill({ status, label }: { status: LicenseStatusCode; label: string }) {
+  const tone =
+    status === 'ACTIVE'
+      ? 'bg-green-100 text-green-800'
+      : status === 'EXPIRING_SOON' || status === 'GRACE'
+        ? 'bg-amber-100 text-amber-800'
+        : 'bg-red-100 text-red-800';
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>{label}</span>;
 }

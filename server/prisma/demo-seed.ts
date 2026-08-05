@@ -16,8 +16,15 @@ import { computeDirectSale, computePurchase, computeSale, round } from '../src/l
 import { recomputeBalance } from '../src/services/ledger.js';
 import { recomputeBuyerBalance } from '../src/services/buyer.js';
 import { recomputeAccountBalance } from '../src/services/account.js';
+import type { Tx } from '../src/db.js';
 
+// Own client on purpose: src/db.ts refuses writes when no license is active,
+// which would stop the demo seeder from running on a fresh install.
 const prisma = new PrismaClient();
+
+// The recompute* services are typed against that gated client. Only Prisma's
+// extension generics differ, so bridging the two shapes here is safe.
+const svc = prisma as unknown as Tx;
 
 // ---- Deterministic helpers ----------------------------------------------
 
@@ -635,10 +642,10 @@ async function main() {
   // ---- Cached balances ---------------------------------------------------
   // These columns are denormalized caches; recompute them from the entries with
   // the same services the API uses rather than summing inline.
-  for (const c of customers) await recomputeBalance(prisma, c.id);
-  for (const b of buyers) await recomputeBuyerBalance(prisma, b.id);
+  for (const c of customers) await recomputeBalance(svc, c.id);
+  for (const b of buyers) await recomputeBuyerBalance(svc, b.id);
   for (const a of accounts) {
-    const balance = await recomputeAccountBalance(prisma, a.id);
+    const balance = await recomputeAccountBalance(svc, a.id);
     if (balance < 0) console.warn(`  ! ${a.name} ended overdrawn (${balance}) — tune the payment shares.`);
   }
   console.log('Recomputed customer, buyer and account balances.');
