@@ -37,3 +37,7 @@ tools/license/issued/
 .DS_Store
 Thumbs.db
 .vscode/
+
+
+#localFiles
+dockerMachine.txt
