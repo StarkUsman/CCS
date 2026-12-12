@@ -9,6 +9,6 @@
 // invalidates every license already issued.
 
 export const LICENSE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAFeBXSKmd3whP9I3aL5jM/uoPCu12KXbYxrKr1Ys0qgU=
+MCowBQYDK2VwAyEApMv1+sn9kRLvBeXF5qZn5d92WaxwTkHO7+u0hck5zIA=
 -----END PUBLIC KEY-----
 `;
